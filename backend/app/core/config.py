@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     ]
 
     DATABASE_URL: str = ""
+    TEST_DATABASE_URL: str = ""
     SECRET_KEY: str = ""
     QDRANT_URL: str = "http://localhost:6333"
 
