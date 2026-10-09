@@ -15,3 +15,6 @@ def create(db: Session, user_data: dict):
     db.refresh(user)
 
     return user
+
+def get_by_id(db: Session, user_id):
+    return db.query(User).filter(User.id == user_id).first()

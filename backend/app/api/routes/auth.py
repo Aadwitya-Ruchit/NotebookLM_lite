@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
-
+from app.api.deps import get_current_user
 from app.core.database import get_db
 from app.schemas.token import Token, LoginRequest
 from app.schemas.user import UserCreate, UserResponse
@@ -45,3 +45,8 @@ def login(
         "access_token": access_token,
         "token_type": "bearer",
     }
+@router.get("/me", response_model=UserResponse)
+def get_me(
+    current_user=Depends(get_current_user),
+):
+    return current_user
