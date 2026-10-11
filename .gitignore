@@ -83,3 +83,7 @@ Thumbs.db
 *.MD
 !/README.md
 phases-of-project (2).txt
+
+
+# Uploaded user files — never commit
+backend/uploads/

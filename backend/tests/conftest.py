@@ -10,6 +10,7 @@ from app.core.database import Base, get_db
 # Import models so SQLAlchemy registers the tables
 from app.models.user import User
 from app.models.notebooks import Notebook
+from app.models.source import Source
 
 
 test_engine = create_engine(
