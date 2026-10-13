@@ -62,7 +62,7 @@ def upload_source(
 
     if len(file_bytes) > MAX_FILE_SIZE:
         raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
             detail="PDF must be 10 MB or smaller",
         )
 
@@ -102,6 +102,8 @@ def upload_source(
         raise
 
 
+
+
 def delete_source_by_id(
     db: Session,
     source_id: uuid.UUID,
@@ -115,19 +117,35 @@ def delete_source_by_id(
 
     if source is None:
         raise HTTPException(
-            status_code=404,
+            status_code=status.HTTP_404_NOT_FOUND,
             detail="Source not found",
         )
 
     file_path = Path(source.file_path)
+    quarantine_path = None
+
+    if file_path.exists():
+        quarantine_path = file_path.with_name(
+            f".{file_path.name}.deleting"
+        )
+        file_path.replace(quarantine_path)
 
     try:
-        # Delete the database record first.
         delete_source(db, source)
-
-        # Then remove the stored PDF, if it exists.
-        file_path.unlink(missing_ok=True)
-
+        db.commit()
     except Exception:
         db.rollback()
+        if (
+            quarantine_path is not None
+            and quarantine_path.exists()
+            and not file_path.exists()
+        ):
+            quarantine_path.replace(file_path)
+
         raise
+
+    if quarantine_path is not None:
+        try:
+            quarantine_path.unlink(missing_ok=True)
+        except OSError:
+            pass

@@ -43,4 +43,3 @@ def get_sources_by_notebook(
 
 def delete_source(db: Session, source: Source) -> None:
     db.delete(source)
-    db.commit()
