@@ -1,0 +1,5 @@
+# Auto detect text files and perform LF normalization on checkin
+* text=auto
+
+# Ensure requirements and text files are treated as text for diffing
+*.txt text diff
