@@ -91,3 +91,65 @@ def test_rejects_invalid_chunk_configuration(chunk_size, chunk_overlap):
             chunk_size=chunk_size,
             chunk_overlap=chunk_overlap,
         )
+def test_consecutive_chunks_respect_configured_overlap(ids):
+    text = " ".join(f"word{i}" for i in range(100))
+    document = ExtractedDocument(
+        pages=[ExtractedPage(page_number=1, text=text)],
+        page_count=1,
+    )
+
+    chunk_size = 100
+    chunk_overlap = 20
+
+    chunks = DocumentChunker(
+        chunk_size=chunk_size,
+        chunk_overlap=chunk_overlap,
+    ).chunk_document(document, **ids)
+
+    assert len(chunks) > 1
+
+    for previous, current in zip(chunks, chunks[1:]):
+        assert len(previous.page_content) <= chunk_size
+        assert len(current.page_content) <= chunk_size
+
+        overlap = max(
+            (
+                size
+                for size in range(
+                    1, min(len(previous.page_content), len(current.page_content)) + 1
+                )
+                if previous.page_content.endswith(current.page_content[:size])
+            ),
+            default=0,
+        )
+
+        assert 0 < overlap <= chunk_overlap
+    text = " ".join(f"word{i}" for i in range(100))
+    document = ExtractedDocument(
+        pages=[ExtractedPage(page_number=1, text=text)],
+        page_count=1,
+    )
+
+    chunk_size = 100
+    chunk_overlap = 20
+
+    chunks = DocumentChunker(
+        chunk_size=chunk_size,
+        chunk_overlap=chunk_overlap,
+    ).chunk_document(document, **ids)
+
+    assert len(chunks) > 1
+
+    for previous, current in zip(chunks, chunks[1:]):
+        assert len(previous.page_content) <= chunk_size
+        assert len(current.page_content) <= chunk_size
+
+        # The chunks should share some trailing/leading content.
+        previous_words = previous.page_content.split()
+        current_words = current.page_content.split()
+
+        overlap_size = min(len(previous_words), len(current_words))
+        assert any(
+            previous_words[-size:] == current_words[:size]
+            for size in range(1, overlap_size + 1)
+        )
