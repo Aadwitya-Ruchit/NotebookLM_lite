@@ -11,6 +11,7 @@ from app.core.database import Base, get_db
 from app.models.user import User
 from app.models.notebooks import Notebook
 from app.models.source import Source
+from app.api.routes.sources import get_ingestion_task
 
 
 test_engine = create_engine(
@@ -49,6 +50,7 @@ def client(db):
         yield db
 
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_ingestion_task] = lambda: lambda **kwargs: None
 
     yield TestClient(app)
 

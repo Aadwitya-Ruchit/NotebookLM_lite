@@ -1,6 +1,15 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, UploadFile, Query
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    HTTPException,
+    Query,
+    UploadFile,
+    status,
+)
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -12,7 +21,11 @@ from app.services.source_service import (
     delete_source_by_id,
 )
 from app.repo.source_repo import get_sources_by_notebook
-from app.services.source_service import delete_source_by_id
+from app.services.ingestion_task import run_ingestion_task
+
+
+def get_ingestion_task():
+    return run_ingestion_task
 
 
 router = APIRouter(
@@ -24,20 +37,30 @@ router = APIRouter(
 @router.post(
     "",
     response_model=SourceResponse,
-    status_code=201,
+    status_code=status.HTTP_202_ACCEPTED,
 )
 def upload_notebook_source(
     notebook_id: UUID,
+    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    ingestion_task=Depends(get_ingestion_task),
 ):
-    return upload_source(
+    source = upload_source(
         db=db,
         notebook_id=notebook_id,
         user_id=current_user.id,
         file=file,
     )
+
+    background_tasks.add_task(
+        ingestion_task,
+        source_id=source.id,
+        user_id=current_user.id,
+    )
+
+    return source
 
 
 @router.get("", response_model=list[SourceResponse])

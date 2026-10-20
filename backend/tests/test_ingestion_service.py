@@ -117,7 +117,20 @@ def test_successful_processing_returns_chunks(setup_ingestion, monkeypatch):
     )
 
     assert result == expected_chunks
-    assert context.source.status == "PROCESSED"
+    assert context.source.status == "COMPLETED"
+    context.service.vector_store.ensure_collection.assert_called_once()
+    context.service.vector_store.upsert_chunks.assert_called_once_with(
+        vectors=[[0.1, 0.2, 0.3]],
+        payloads=[
+            {
+                "text": "This is sample PDF text.",
+                "page": 1,
+            }
+        ],
+        user_id=context.source.user_id,
+        notebook_id=context.source.notebook_id,
+        source_id=context.source.id,
+    )
 
 
 def test_processing_failure_marks_source_failed(
@@ -140,3 +153,8 @@ def test_processing_failure_marks_source_failed(
 
     assert exc.value.status_code == 422
     assert context.source.status == "FAILED"
+    context.service.vector_store.delete_source_chunks.assert_called_once_with(
+        user_id=context.source.user_id,
+        notebook_id=context.source.notebook_id,
+        source_id=context.source.id,
+    )

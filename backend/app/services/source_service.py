@@ -11,7 +11,8 @@ from app.repo.source_repo import (
     get_source_by_id,
     delete_source,
 )
-
+from app.rag.vector_store import VectorStore
+from app.core.config import settings
 
 UPLOAD_DIR = Path("uploads")
 MAX_FILE_SIZE = 10 * 1024 * 1024
@@ -130,10 +131,23 @@ def delete_source_by_id(
         file_path.replace(quarantine_path)
 
     try:
+        vector_store = VectorStore(url=settings.QDRANT_URL)
+
+        try:
+            vector_store.delete_source_chunks(
+                user_id=source.user_id,
+                notebook_id=source.notebook_id,
+                source_id=source.id,
+            )
+        finally:
+            vector_store.close()
+
         delete_source(db, source)
         db.commit()
+
     except Exception:
         db.rollback()
+
         if (
             quarantine_path is not None
             and quarantine_path.exists()

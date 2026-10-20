@@ -40,7 +40,7 @@ def test_upload_and_list_pdf_source(client, tmp_path, monkeypatch):
         },
     )
 
-    assert upload_response.status_code == 201
+    assert upload_response.status_code == 202
 
     source = upload_response.json()
     assert source["filename"] == "test.pdf"
@@ -124,7 +124,7 @@ def test_delete_source_removes_database_record_and_pdf(
         },
     )
 
-    assert upload_response.status_code == 201
+    assert upload_response.status_code == 202
     source = upload_response.json()
     pdf_path = tmp_path / f'{source["id"]}.pdf'
     assert pdf_path.exists()
@@ -215,7 +215,7 @@ def test_users_cannot_delete_other_users_sources(
         },
     )
 
-    assert upload_response.status_code == 201
+    assert upload_response.status_code == 202
     source = upload_response.json()
     pdf_path = tmp_path / f'{source["id"]}.pdf'
     assert pdf_path.exists()
@@ -263,3 +263,149 @@ def test_reject_oversized_pdf(client):
 
     assert response.status_code == 413
     assert response.json()["detail"] == "PDF must be 10 MB or smaller"
+
+
+def test_delete_source_removes_owned_qdrant_vectors(
+    client, tmp_path, monkeypatch
+):
+    from app.services import source_service
+
+    calls = {}
+
+    class FakeVectorStore:
+        def __init__(self, url):
+            calls["url"] = url
+
+        def delete_source_chunks(
+            self, *, user_id, notebook_id, source_id
+        ):
+            calls["ownership"] = {
+                "user_id": user_id,
+                "notebook_id": notebook_id,
+                "source_id": source_id,
+            }
+
+        def close(self):
+            calls["closed"] = True
+
+    monkeypatch.setattr(source_service, "UPLOAD_DIR", tmp_path)
+    monkeypatch.setattr(source_service, "VectorStore", FakeVectorStore)
+
+    token = register_and_login(
+        client, "qdrant_delete_test@example.com"
+    )
+    headers = {"Authorization": f"Bearer {token}"}
+    notebook_id = create_notebook(client, headers)
+
+    upload_response = client.post(
+        f"/api/v1/notebooks/{notebook_id}/sources",
+        headers=headers,
+        files={
+            "file": (
+                "delete_test.pdf",
+                b"%PDF-1.4\nTest content",
+                "application/pdf",
+            )
+        },
+    )
+
+    assert upload_response.status_code == 202
+    source = upload_response.json()
+
+    delete_response = client.delete(
+        f'/api/v1/notebooks/{notebook_id}/sources/{source["id"]}',
+        headers=headers,
+    )
+
+    assert delete_response.status_code == 204
+
+    assert calls["ownership"]["user_id"]
+    assert str(calls["ownership"]["notebook_id"]) == notebook_id
+    assert str(calls["ownership"]["source_id"]) == source["id"]
+    assert calls["closed"] is True
+
+def test_upload_schedules_ingestion_with_correct_ids(
+    client, tmp_path, monkeypatch
+):
+    from app.api.routes import sources as sources_route
+    from app.services import source_service
+
+    scheduled = {}
+
+    def fake_ingestion_task(**kwargs):
+        scheduled.update(kwargs)
+
+    monkeypatch.setattr(source_service, "UPLOAD_DIR", tmp_path)
+    app = sources_route.router
+
+    # Override the dependency used by the upload endpoint.
+    from app.main import app as fastapi_app
+
+    fastapi_app.dependency_overrides[
+        sources_route.get_ingestion_task
+    ] = lambda: fake_ingestion_task
+
+    token = register_and_login(
+        client, "schedule_ingestion@example.com"
+    )
+    headers = {"Authorization": f"Bearer {token}"}
+    notebook_id = create_notebook(client, headers)
+
+    response = client.post(
+        f"/api/v1/notebooks/{notebook_id}/sources",
+        headers=headers,
+        files={
+            "file": (
+                "scheduled.pdf",
+                b"%PDF-1.4\nTest PDF content",
+                "application/pdf",
+            )
+        },
+    )
+
+    assert response.status_code == 202
+    source = response.json()
+
+    assert str(scheduled["source_id"]) == source["id"]
+    assert scheduled["user_id"]
+
+
+
+def test_cannot_delete_source_using_different_notebook_id(
+    client, tmp_path, monkeypatch
+):
+    from app.services import source_service
+
+    monkeypatch.setattr(source_service, "UPLOAD_DIR", tmp_path)
+
+    token = register_and_login(client, "cross_notebook_owner@example.com")
+    headers = {"Authorization": f"Bearer {token}"}
+
+    notebook_1_id = create_notebook(client, headers)
+    notebook_2_id = create_notebook(client, headers)
+
+    upload_response = client.post(
+        f"/api/v1/notebooks/{notebook_1_id}/sources",
+        headers=headers,
+        files={
+            "file": (
+                "source_in_nb1.pdf",
+                b"%PDF-1.4\nNotebook 1 content",
+                "application/pdf",
+            )
+        },
+    )
+
+    assert upload_response.status_code == 202
+    source = upload_response.json()
+    pdf_path = tmp_path / f'{source["id"]}.pdf'
+    assert pdf_path.exists()
+
+    # Attempting to delete using notebook_2_id must fail with 404
+    delete_response = client.delete(
+        f'/api/v1/notebooks/{notebook_2_id}/sources/{source["id"]}',
+        headers=headers,
+    )
+
+    assert delete_response.status_code == 404
+    assert pdf_path.exists()

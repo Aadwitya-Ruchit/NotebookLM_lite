@@ -122,6 +122,49 @@ class VectorStore:
             wait=True,
         )
 
+    def search(
+        self,
+        *,
+        query_vector: list[float],
+        user_id: UUID,
+        notebook_id: UUID,
+        limit: int = 5,
+    ) -> list[models.ScoredPoint]:
+        """Retrieve chunks strictly scoped to the authenticated user and notebook."""
+        if not user_id or not notebook_id:
+            raise ValueError("user_id and notebook_id are required for vector search.")
+
+        if len(query_vector) != self.vector_size:
+            raise ValueError(
+                f"Each vector must contain {self.vector_size} values."
+            )
+
+        if limit <= 0:
+            raise ValueError("limit must be greater than zero.")
+
+        tenant_filter = models.Filter(
+            must=[
+                models.FieldCondition(
+                    key="user_id",
+                    match=models.MatchValue(value=str(user_id)),
+                ),
+                models.FieldCondition(
+                    key="notebook_id",
+                    match=models.MatchValue(value=str(notebook_id)),
+                ),
+            ]
+        )
+
+        result = self.client.query_points(
+            collection_name=self.collection_name,
+            query=query_vector,
+            query_filter=tenant_filter,
+            limit=limit,
+            with_payload=True,
+        )
+
+        return result.points
+
     def close(self) -> None:
         """Release the Qdrant client resources."""
         self.client.close()

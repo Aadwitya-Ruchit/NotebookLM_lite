@@ -1,24 +1,26 @@
 
+import logging
 from pathlib import Path
 from uuid import UUID
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.models.source import Source
-from app.repo.source_repo import get_source_by_id
-from app.rag.document_processor import (
-    DocumentProcessor,
-    DocumentProcessingError,
-)
+from app.core.config import settings
 from app.rag.chunker import DocumentChunker
+from app.rag.document_processor import (
+    DocumentProcessingError,
+    DocumentProcessor,
+)
 from app.rag.embedding_service import EmbeddingService
 from app.rag.vector_store import VectorStore
-from app.core.config import settings
+from app.repo.source_repo import get_source_by_id
+
+logger = logging.getLogger(__name__)
 
 
 class IngestionService:
-    """Prepare an owned PDF source for embedding and vector storage."""
+    """Extract, chunk, embed, and index an owned PDF source."""
 
     def __init__(self) -> None:
         self.document_processor = DocumentProcessor()
@@ -26,7 +28,6 @@ class IngestionService:
         self.embedding_service = EmbeddingService()
         self.vector_store = VectorStore(url=settings.QDRANT_URL)
 
-    
     def prepare_chunks_from_source(
         self,
         db: Session,
@@ -81,6 +82,11 @@ class IngestionService:
             texts = [chunk.page_content for chunk in chunks]
             vectors = self.embedding_service.embed_texts(texts)
 
+            if len(vectors) != len(chunks):
+                raise ValueError(
+                    "Embedding count does not match chunk count."
+                )
+
             payloads = [
                 {
                     "text": chunk.page_content,
@@ -99,35 +105,20 @@ class IngestionService:
                 source_id=source.id,
             )
 
-            source.status = "PROCESSED"
+            source.status = "COMPLETED"
             source.error_message = None
             db.commit()
 
-            return chunks
-
-        except DocumentProcessingError as exc:
-            db.rollback()
-
-            current_source = get_source_by_id(
-                db=db,
-                source_id=source_id,
-                user_id=user_id,
+            logger.info(
+                "Ingestion completed for source_id=%s",
+                source_id,
             )
-
-            if current_source is not None:
-                current_source.status = "FAILED"
-                current_source.error_message = str(exc)
-                db.commit()
-
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail="The PDF could not be processed.",
-            ) from exc
+            return chunks
 
         except Exception as exc:
             db.rollback()
 
-            # Remove any partially stored vectors for this source.
+            # Remove vectors if any part of ingestion failed.
             try:
                 self.vector_store.delete_source_chunks(
                     user_id=source.user_id,
@@ -135,21 +126,48 @@ class IngestionService:
                     source_id=source.id,
                 )
             except Exception:
-                pass
-
-            current_source = get_source_by_id(
-                db=db,
-                source_id=source_id,
-                user_id=user_id,
-            )
-
-            if current_source is not None:
-                current_source.status = "FAILED"
-                current_source.error_message = (
-                    f"Ingestion failed: {type(exc).__name__}"
+                logger.exception(
+                    "Vector cleanup failed for source_id=%s",
+                    source_id,
                 )
-                db.commit()
 
+            # Restore a usable DB session and persist the failure state.
+            try:
+                current_source = get_source_by_id(
+                    db=db,
+                    source_id=source_id,
+                    user_id=user_id,
+                )
+
+                if current_source is not None:
+                    current_source.status = "FAILED"
+                    if isinstance(exc, DocumentProcessingError):
+                        current_source.error_message = str(exc)
+                    else:
+                        current_source.error_message = (
+                            f"Ingestion failed: {type(exc).__name__}"
+                        )
+                    db.commit()
+            except Exception:
+                db.rollback()
+                logger.exception(
+                    "Could not persist ingestion failure for source_id=%s",
+                    source_id,
+                )
+
+            if isinstance(exc, DocumentProcessingError):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail="The PDF could not be processed.",
+                ) from exc
+
+            if isinstance(exc, HTTPException):
+                raise exc
+
+            logger.exception(
+                "Ingestion failed for source_id=%s",
+                source_id,
+            )
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail="Source ingestion failed.",
