@@ -72,6 +72,7 @@ class IngestionService:
                 user_id=source.user_id,
                 notebook_id=source.notebook_id,
                 source_id=source.id,
+                filename=getattr(source, "filename", None),
             )
 
             if not chunks:

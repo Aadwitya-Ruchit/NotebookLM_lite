@@ -40,6 +40,7 @@ class DocumentChunker:
         user_id: UUID,
         notebook_id: UUID,
         source_id: UUID,
+        filename: str | None = None,
     ) -> list[Document]:
         """Chunk each non-empty page and attach trusted ownership metadata."""
         chunks: list[Document] = []
@@ -54,17 +55,21 @@ class DocumentChunker:
                 if not chunk_text.strip():
                     continue
 
+                metadata = {
+                    "user_id": str(user_id),
+                    "notebook_id": str(notebook_id),
+                    "source_id": str(source_id),
+                    "source_type": "pdf",
+                    "page": page.page_number,
+                    "chunk_index": len(chunks),
+                }
+                if filename is not None:
+                    metadata["filename"] = filename
+
                 chunks.append(
                     Document(
                         page_content=chunk_text,
-                        metadata={
-                            "user_id": str(user_id),
-                            "notebook_id": str(notebook_id),
-                            "source_id": str(source_id),
-                            "source_type": "pdf",
-                            "page": page.page_number,
-                            "chunk_index": len(chunks),
-                        },
+                        metadata=metadata,
                     )
                 )
 
