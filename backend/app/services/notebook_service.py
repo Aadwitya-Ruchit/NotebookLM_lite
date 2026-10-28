@@ -1,9 +1,12 @@
 
+from pathlib import Path
 from uuid import UUID
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
+from app.rag.vector_store import VectorStore
 from app.repo.notebook_repo import NotebookRepository
 from app.schemas.notebook import NotebookCreate, NotebookUpdate
 
@@ -87,7 +90,46 @@ class NotebookService:
             user_id=user_id,
         )
 
-        NotebookRepository.delete(
-            db=db,
-            notebook=notebook,
-        )
+        quarantined: list[tuple[Path, Path]] = []
+        for source in notebook.sources:
+            if source.file_path:
+                file_path = Path(source.file_path)
+                if file_path.exists():
+                    quarantine_path = file_path.with_name(
+                        f".{file_path.name}.deleting"
+                    )
+                    file_path.replace(quarantine_path)
+                    quarantined.append((file_path, quarantine_path))
+
+        try:
+            vector_store = VectorStore(url=settings.QDRANT_URL)
+            try:
+                vector_store.delete_notebook_chunks(
+                    user_id=user_id,
+                    notebook_id=notebook_id,
+                )
+            finally:
+                vector_store.close()
+
+            NotebookRepository.delete(
+                db=db,
+                notebook=notebook,
+            )
+        except Exception:
+            db.rollback()
+            for file_path, quarantine_path in quarantined:
+                if (
+                    quarantine_path.exists()
+                    and not file_path.exists()
+                ):
+                    try:
+                        quarantine_path.replace(file_path)
+                    except OSError:
+                        pass
+            raise
+
+        for _, quarantine_path in quarantined:
+            try:
+                quarantine_path.unlink(missing_ok=True)
+            except OSError:
+                pass

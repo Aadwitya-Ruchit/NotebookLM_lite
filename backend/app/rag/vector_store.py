@@ -122,6 +122,34 @@ class VectorStore:
             wait=True,
         )
 
+    def delete_notebook_chunks(
+        self,
+        *,
+        user_id: UUID,
+        notebook_id: UUID,
+    ) -> None:
+        """Delete only vectors belonging to this user's notebook."""
+        ownership_filter = models.Filter(
+            must=[
+                models.FieldCondition(
+                    key="user_id",
+                    match=models.MatchValue(value=str(user_id)),
+                ),
+                models.FieldCondition(
+                    key="notebook_id",
+                    match=models.MatchValue(value=str(notebook_id)),
+                ),
+            ]
+        )
+
+        self.client.delete(
+            collection_name=self.collection_name,
+            points_selector=models.FilterSelector(
+                filter=ownership_filter,
+            ),
+            wait=True,
+        )
+
     def search(
         self,
         *,

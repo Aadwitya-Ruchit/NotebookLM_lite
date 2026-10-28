@@ -300,3 +300,63 @@ def test_vector_store_search_fails_safely_without_tenant_ids():
 
     # Crucial security check: Qdrant client query_points was NEVER called
     store.client.query_points.assert_not_called()
+
+
+def test_delete_notebook_chunks():
+    store = VectorStore(
+        url="http://localhost:6333",
+        collection_name=f"test_del_nb_{uuid4().hex}",
+        vector_size=3,
+    )
+
+    user_id = uuid4()
+    notebook_id = uuid4()
+    other_notebook_id = uuid4()
+
+    try:
+        store.ensure_collection()
+
+        # Insert chunks for target notebook
+        store.upsert_chunks(
+            vectors=[[0.1, 0.2, 0.3]],
+            payloads=[{"text": "Chunk 1", "page": 1, "chunk_index": 0}],
+            user_id=user_id,
+            notebook_id=notebook_id,
+            source_id=uuid4(),
+        )
+
+        # Insert chunks for other notebook
+        store.upsert_chunks(
+            vectors=[[0.7, 0.8, 0.9]],
+            payloads=[{"text": "Other Chunk", "page": 1, "chunk_index": 0}],
+            user_id=user_id,
+            notebook_id=other_notebook_id,
+            source_id=uuid4(),
+        )
+
+        store.delete_notebook_chunks(
+            user_id=user_id,
+            notebook_id=notebook_id,
+        )
+
+        # Target notebook chunks must be deleted
+        res_deleted = store.search(
+            query_vector=[0.1, 0.2, 0.3],
+            user_id=user_id,
+            notebook_id=notebook_id,
+            limit=5,
+        )
+        assert len(res_deleted) == 0
+
+        # Other notebook chunks must remain intact
+        res_other = store.search(
+            query_vector=[0.7, 0.8, 0.9],
+            user_id=user_id,
+            notebook_id=other_notebook_id,
+            limit=5,
+        )
+        assert len(res_other) == 1
+
+    finally:
+        store.client.delete_collection(store.collection_name)
+        store.close()

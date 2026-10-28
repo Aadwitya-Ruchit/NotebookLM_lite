@@ -177,3 +177,133 @@ def test_users_cannot_access_each_others_notebooks(client):
     )
     assert verify_response.status_code == 200
     assert verify_response.json()["title"] == "Bob's Notebook"
+
+
+def test_delete_notebook_removes_source_files_and_vectors(
+    client, tmp_path, monkeypatch
+):
+    from app.services import source_service, notebook_service
+
+    calls = {}
+
+    class FakeVectorStore:
+        def __init__(self, url):
+            calls["url"] = url
+
+        def delete_notebook_chunks(self, *, user_id, notebook_id):
+            calls["ownership"] = {
+                "user_id": user_id,
+                "notebook_id": notebook_id,
+            }
+
+        def close(self):
+            calls["closed"] = True
+
+    monkeypatch.setattr(source_service, "UPLOAD_DIR", tmp_path)
+    monkeypatch.setattr(notebook_service, "VectorStore", FakeVectorStore)
+
+    token = register_and_login(client, "delete_cascade_test@example.com")
+    headers = {"Authorization": f"Bearer {token}"}
+
+    notebook_response = client.post(
+        "/api/v1/notebooks",
+        headers=headers,
+        json={"title": "Cascade Notebook"},
+    )
+    assert notebook_response.status_code == 201
+    notebook_id = notebook_response.json()["id"]
+
+    upload_1 = client.post(
+        f"/api/v1/notebooks/{notebook_id}/sources",
+        headers=headers,
+        files={"file": ("doc1.pdf", b"%PDF-1.4\nDoc 1", "application/pdf")},
+    )
+    assert upload_1.status_code == 202
+    source_1_id = upload_1.json()["id"]
+    file_1_path = tmp_path / f"{source_1_id}.pdf"
+    assert file_1_path.exists()
+
+    upload_2 = client.post(
+        f"/api/v1/notebooks/{notebook_id}/sources",
+        headers=headers,
+        files={"file": ("doc2.pdf", b"%PDF-1.4\nDoc 2", "application/pdf")},
+    )
+    assert upload_2.status_code == 202
+    source_2_id = upload_2.json()["id"]
+    file_2_path = tmp_path / f"{source_2_id}.pdf"
+    assert file_2_path.exists()
+
+    delete_response = client.delete(
+        f"/api/v1/notebooks/{notebook_id}",
+        headers=headers,
+    )
+    assert delete_response.status_code == 204
+
+    get_response = client.get(
+        f"/api/v1/notebooks/{notebook_id}",
+        headers=headers,
+    )
+    assert get_response.status_code == 404
+
+    assert not file_1_path.exists()
+    assert not file_2_path.exists()
+
+    assert str(calls["ownership"]["notebook_id"]) == str(notebook_id)
+    assert calls["closed"] is True
+
+
+def test_delete_notebook_partial_failure_restores_files_and_retains_data(
+    client, tmp_path, monkeypatch
+):
+    from app.services import source_service, notebook_service
+
+    class FailingVectorStore:
+        def __init__(self, url):
+            pass
+
+        def delete_notebook_chunks(self, *, user_id, notebook_id):
+            raise RuntimeError("Qdrant connection timed out")
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(source_service, "UPLOAD_DIR", tmp_path)
+    monkeypatch.setattr(notebook_service, "VectorStore", FailingVectorStore)
+
+    token = register_and_login(client, "failure_rollback@example.com")
+    headers = {"Authorization": f"Bearer {token}"}
+
+    notebook_response = client.post(
+        "/api/v1/notebooks",
+        headers=headers,
+        json={"title": "Rollback Notebook"},
+    )
+    assert notebook_response.status_code == 201
+    notebook_id = notebook_response.json()["id"]
+
+    upload = client.post(
+        f"/api/v1/notebooks/{notebook_id}/sources",
+        headers=headers,
+        files={"file": ("important.pdf", b"%PDF-1.4\nImportant doc", "application/pdf")},
+    )
+    assert upload.status_code == 202
+    source_id = upload.json()["id"]
+    file_path = tmp_path / f"{source_id}.pdf"
+    assert file_path.exists()
+
+    import pytest
+
+    with pytest.raises(RuntimeError, match="Qdrant connection timed out"):
+        client.delete(
+            f"/api/v1/notebooks/{notebook_id}",
+            headers=headers,
+        )
+
+    assert file_path.exists()
+
+    get_response = client.get(
+        f"/api/v1/notebooks/{notebook_id}",
+        headers=headers,
+    )
+    assert get_response.status_code == 200
+    assert get_response.json()["title"] == "Rollback Notebook"
