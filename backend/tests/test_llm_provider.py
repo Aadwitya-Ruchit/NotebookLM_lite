@@ -1,4 +1,7 @@
+import httpx
+from openai import APITimeoutError, RateLimitError
 
+from app.core.exceptions import LLMTimeoutError, LLMRateLimitError
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
@@ -71,6 +74,48 @@ def test_generate_rejects_empty_response(provider):
     )
 
     with pytest.raises(RuntimeError, match="empty response"):
+        provider.generate(
+            system_prompt="Help.",
+            user_prompt="Hello.",
+        )
+
+def test_generate_handles_api_timeout(provider):
+    request = httpx.Request(
+        "POST",
+        "https://api.aicredits.in/v1/chat/completions",
+    )
+
+    provider.client.chat.completions.create = MagicMock(
+        side_effect=APITimeoutError(request=request)
+    )
+
+    with pytest.raises(LLMTimeoutError, match="timed out"):
+        provider.generate(
+            system_prompt="Help.",
+            user_prompt="Hello.",
+        )
+
+
+def test_generate_handles_rate_limit(provider):
+    request = httpx.Request(
+        "POST",
+        "https://api.aicredits.in/v1/chat/completions",
+    )
+
+    response = httpx.Response(
+        429,
+        request=request,
+    )
+
+    provider.client.chat.completions.create = MagicMock(
+        side_effect=RateLimitError(
+            "Rate limit exceeded",
+            response=response,
+            body=None,
+        )
+    )
+
+    with pytest.raises(LLMRateLimitError, match="rate limit"):
         provider.generate(
             system_prompt="Help.",
             user_prompt="Hello.",

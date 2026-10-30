@@ -1,8 +1,9 @@
 
 """Adapter for LLM APIs that support the OpenAI chat-completions format."""
 
-from openai import OpenAI
+from openai import OpenAI, APITimeoutError, RateLimitError
 
+from app.core.exceptions import LLMTimeoutError, LLMRateLimitError
 from app.llm.base import BaseLLMProvider
 
 
@@ -19,8 +20,10 @@ class OpenAICompatibleProvider(BaseLLMProvider):
     ) -> None:
         if not api_key.strip():
             raise ValueError("LLM API key must not be empty.")
+
         if not base_url.strip():
             raise ValueError("LLM base URL must not be empty.")
+
         if not model.strip():
             raise ValueError("LLM model must not be empty.")
 
@@ -42,23 +45,39 @@ class OpenAICompatibleProvider(BaseLLMProvider):
     ) -> str:
         if not system_prompt.strip() or not user_prompt.strip():
             raise ValueError("System and user prompts must not be empty.")
+
         if not 0 <= temperature <= 2:
             raise ValueError("Temperature must be between 0 and 2.")
+
         if max_tokens <= 0:
             raise ValueError("max_tokens must be greater than zero.")
 
-        response = self.client.chat.completions.create(
-            model=self.model,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
-            temperature=temperature,
-            max_tokens=max_tokens,
-        )
+        try:
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+                temperature=temperature,
+                max_tokens=max_tokens,
+            )
+
+        except APITimeoutError as exc:
+            raise LLMTimeoutError(
+                "The LLM provider request timed out."
+            ) from exc
+
+        except RateLimitError as exc:
+            raise LLMRateLimitError(
+                "The LLM provider rate limit was exceeded."
+            ) from exc
 
         content = response.choices[0].message.content
+
         if not content or not content.strip():
-            raise RuntimeError("The LLM provider returned an empty response.")
+            raise RuntimeError(
+                "The LLM provider returned an empty response."
+            )
 
         return content.strip()
