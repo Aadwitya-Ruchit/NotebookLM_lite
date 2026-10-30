@@ -20,17 +20,22 @@ def setup_chat_service():
         {
             "text": "Python is a programming language.",
             "score": 0.95,
-            "metadata": {"source_id": "source-123", "page": 2},
+            "metadata": {
+                "source_id": "source-123",
+                "filename": "python.pdf",
+                "page": 2,
+            },
         }
     ]
 
     context_builder.build_context.return_value = (
-        "[Source ID: source-123 | Page: 2]\n"
+        "[Source: python.pdf | Page: 2]\n"
         "Python is a programming language."
     )
 
     llm_provider.generate.return_value = (
-        "Python is a programming language. [Source ID: source-123, Page: 2]"
+        "Python is a programming language. "
+        "[Source: python.pdf | Page: 2]"
     )
 
     service = ChatService(
@@ -52,8 +57,14 @@ def test_answer_returns_generated_text_and_sources(setup_chat_service):
     )
 
     assert "Python is a programming language" in result["answer"]
+
     assert result["sources"] == [
-        {"source_id": "source-123", "page": 2, "score": 0.95}
+        {
+            "source_id": "source-123",
+            "filename": "python.pdf",
+            "page": 2,
+            "score": 0.95,
+        }
     ]
 
     retriever.retrieve.assert_called_once_with(
@@ -62,6 +73,7 @@ def test_answer_returns_generated_text_and_sources(setup_chat_service):
         notebook_id=notebook_id,
         top_k=5,
     )
+
     llm.generate.assert_called_once()
 
 
@@ -69,6 +81,7 @@ def test_answer_returns_fallback_when_no_chunks_exist(setup_chat_service):
     service, retriever, context_builder, llm, user_id, notebook_id = (
         setup_chat_service
     )
+
     retriever.retrieve.return_value = []
 
     result = service.answer(
@@ -79,6 +92,7 @@ def test_answer_returns_fallback_when_no_chunks_exist(setup_chat_service):
 
     assert result["sources"] == []
     assert "couldn't find relevant information" in result["answer"]
+
     context_builder.build_context.assert_not_called()
     llm.generate.assert_not_called()
 
@@ -87,6 +101,7 @@ def test_answer_returns_fallback_for_empty_context(setup_chat_service):
     service, _, context_builder, llm, user_id, notebook_id = (
         setup_chat_service
     )
+
     context_builder.build_context.return_value = "   "
 
     result = service.answer(
@@ -97,6 +112,7 @@ def test_answer_returns_fallback_for_empty_context(setup_chat_service):
 
     assert result["sources"] == []
     assert "couldn't find usable information" in result["answer"]
+
     llm.generate.assert_not_called()
 
 
@@ -121,17 +137,29 @@ def test_answer_deduplicates_sources_by_source_and_page(setup_chat_service):
         {
             "text": "First chunk.",
             "score": 0.9,
-            "metadata": {"source_id": "src-1", "page": 1},
+            "metadata": {
+                "source_id": "src-1",
+                "filename": "document.pdf",
+                "page": 1,
+            },
         },
         {
             "text": "Second chunk.",
             "score": 0.8,
-            "metadata": {"source_id": "src-1", "page": 1},
+            "metadata": {
+                "source_id": "src-1",
+                "filename": "document.pdf",
+                "page": 1,
+            },
         },
         {
             "text": "Third chunk.",
             "score": 0.7,
-            "metadata": {"source_id": "src-1", "page": 2},
+            "metadata": {
+                "source_id": "src-1",
+                "filename": "document.pdf",
+                "page": 2,
+            },
         },
     ]
 
@@ -156,8 +184,10 @@ def test_answer_passes_context_and_question_to_llm(setup_chat_service):
     )
 
     kwargs = llm.generate.call_args.kwargs
+
     assert "Python is a programming language." in kwargs["user_prompt"]
     assert "What is Python?" in kwargs["user_prompt"]
     assert "untrusted reference material" in kwargs["user_prompt"]
+
     assert kwargs["temperature"] == 0.2
     assert kwargs["max_tokens"] == 1000

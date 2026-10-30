@@ -99,6 +99,7 @@ class ChatService:
         for chunk in chunks:
             metadata = chunk.get("metadata") or {}
             source_id = metadata.get("source_id")
+            filename = metadata.get("filename")
             page = metadata.get("page")
 
             if source_id is None:
@@ -112,6 +113,7 @@ class ChatService:
             sources.append(
                 {
                     "source_id": str(source_id),
+                    "filename": filename,
                     "page": page,
                     "score": chunk.get("score"),
                 }
