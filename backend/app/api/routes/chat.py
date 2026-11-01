@@ -1,4 +1,3 @@
-
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
@@ -10,18 +9,6 @@ from app.models.user import User
 from app.schemas.chat import ChatRequest, ChatResponse
 from app.services.chat_service import ChatService
 from app.services.notebook_service import NotebookService
-from pydantic import BaseModel, Field, field_validator
-
-
-class ChatRequest(BaseModel):
-    message: str = Field(min_length=1)
-
-    @field_validator("message", mode="before")
-    @classmethod
-    def strip_message(cls, value):
-        if isinstance(value, str):
-            return value.strip()
-        return value
 
 
 router = APIRouter(prefix="/notebooks", tags=["Chat"])

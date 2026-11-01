@@ -1,4 +1,3 @@
-
 from unittest.mock import Mock
 from uuid import uuid4
 
@@ -60,6 +59,7 @@ def test_answer_returns_generated_text_and_sources(setup_chat_service):
 
     assert result["sources"] == [
         {
+            "type": "source",
             "source_id": "source-123",
             "filename": "python.pdf",
             "page": 2,
@@ -172,6 +172,38 @@ def test_answer_deduplicates_sources_by_source_and_page(setup_chat_service):
     assert len(result["sources"]) == 2
     assert result["sources"][0]["page"] == 1
     assert result["sources"][1]["page"] == 2
+
+
+def test_answer_includes_note_sources(setup_chat_service):
+    service, retriever, _, llm, user_id, notebook_id = setup_chat_service
+
+    note_uuid = str(uuid4())
+    retriever.retrieve.return_value = [
+        {
+            "text": "My personal note content.",
+            "score": 0.88,
+            "metadata": {
+                "content_type": "note",
+                "note_id": note_uuid,
+                "title": "Quick Reference",
+            },
+        }
+    ]
+
+    result = service.answer(
+        question="What is in my note?",
+        user_id=user_id,
+        notebook_id=notebook_id,
+    )
+
+    assert result["sources"] == [
+        {
+            "type": "note",
+            "note_id": note_uuid,
+            "title": "Quick Reference",
+            "score": 0.88,
+        }
+    ]
 
 
 def test_answer_passes_context_and_question_to_llm(setup_chat_service):

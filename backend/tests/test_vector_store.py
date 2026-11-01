@@ -1,4 +1,3 @@
-
 from uuid import uuid4
 from unittest.mock import Mock
 
@@ -356,6 +355,92 @@ def test_delete_notebook_chunks():
             limit=5,
         )
         assert len(res_other) == 1
+
+    finally:
+        store.client.delete_collection(store.collection_name)
+        store.close()
+
+
+def test_ensure_collection_avoids_duplicate_payload_index_creation(monkeypatch):
+    store = VectorStore(
+        url="http://localhost:6333",
+        collection_name=f"test_idx_{uuid4().hex}",
+        vector_size=3,
+    )
+
+    try:
+        store.ensure_collection()
+
+        # Collection and indexes are created.
+        info = store.client.get_collection(store.collection_name)
+        indexes_after_first_call = set(info.payload_schema.keys())
+        expected_indexes = {"user_id", "notebook_id", "source_id", "note_id", "content_type"}
+        assert expected_indexes.issubset(indexes_after_first_call)
+
+        create_index_mock = Mock(wraps=store.client.create_payload_index)
+        monkeypatch.setattr(store.client, "create_payload_index", create_index_mock)
+
+        # Calling ensure_collection again should NOT call create_payload_index again
+        store.ensure_collection()
+        create_index_mock.assert_not_called()
+
+    finally:
+        store.client.delete_collection(store.collection_name)
+        store.close()
+
+
+def test_delete_note_chunks():
+    store = VectorStore(
+        url="http://localhost:6333",
+        collection_name=f"test_note_{uuid4().hex}",
+        vector_size=3,
+    )
+
+    user_id = uuid4()
+    notebook_id = uuid4()
+    note_id = uuid4()
+    other_note_id = uuid4()
+
+    try:
+        store.ensure_collection()
+
+        # Insert chunks for note 1
+        store.upsert_chunks(
+            vectors=[[0.1, 0.2, 0.3]],
+            payloads=[{"text": "Note 1 text"}],
+            user_id=user_id,
+            notebook_id=notebook_id,
+            note_id=note_id,
+            content_type="note",
+        )
+
+        # Insert chunks for note 2
+        store.upsert_chunks(
+            vectors=[[0.1, 0.2, 0.3]],
+            payloads=[{"text": "Note 2 text"}],
+            user_id=user_id,
+            notebook_id=notebook_id,
+            note_id=other_note_id,
+            content_type="note",
+        )
+
+        # Delete note 1
+        store.delete_note_chunks(
+            user_id=user_id,
+            notebook_id=notebook_id,
+            note_id=note_id,
+        )
+
+        res = store.search(
+            query_vector=[0.1, 0.2, 0.3],
+            user_id=user_id,
+            notebook_id=notebook_id,
+            limit=5,
+        )
+
+        assert len(res) == 1
+        assert res[0].payload["text"] == "Note 2 text"
+        assert res[0].payload["note_id"] == str(other_note_id)
 
     finally:
         store.client.delete_collection(store.collection_name)

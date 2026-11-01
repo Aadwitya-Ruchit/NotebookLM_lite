@@ -1,4 +1,3 @@
-
 """Qdrant vector storage with tenant-safe payload filtering."""
 
 from uuid import UUID, uuid4
@@ -23,25 +22,39 @@ class VectorStore:
         self.client = QdrantClient(url=url)
 
     def ensure_collection(self) -> None:
-        """Create the collection if it does not exist."""
-        if self.client.collection_exists(self.collection_name):
-            return
-
-        self.client.create_collection(
-            collection_name=self.collection_name,
-            vectors_config=models.VectorParams(
-                size=self.vector_size,
-                distance=models.Distance.COSINE,
-            ),
-        )
-
-        # Enable efficient filtering by ownership identifiers.
-        for field_name in ("user_id", "notebook_id", "source_id"):
-            self.client.create_payload_index(
+        """Create the collection and ensure required payload indexes exist."""
+        existing_indexes = {}
+        if not self.client.collection_exists(self.collection_name):
+            self.client.create_collection(
                 collection_name=self.collection_name,
-                field_name=field_name,
-                field_schema=models.PayloadSchemaType.KEYWORD,
+                vectors_config=models.VectorParams(
+                    size=self.vector_size,
+                    distance=models.Distance.COSINE,
+                ),
             )
+        else:
+            try:
+                collection_info = self.client.get_collection(self.collection_name)
+                payload_schema = getattr(collection_info, "payload_schema", None)
+                if isinstance(payload_schema, dict):
+                    existing_indexes = payload_schema
+            except Exception:
+                existing_indexes = {}
+
+        # Ensure required payload indexes exist without duplicate creation calls.
+        for field_name in (
+            "user_id",
+            "notebook_id",
+            "source_id",
+            "note_id",
+            "content_type",
+        ):
+            if field_name not in existing_indexes:
+                self.client.create_payload_index(
+                    collection_name=self.collection_name,
+                    field_name=field_name,
+                    field_schema=models.PayloadSchemaType.KEYWORD,
+                )
 
     def upsert_chunks(
         self,
@@ -50,11 +63,24 @@ class VectorStore:
         payloads: list[dict],
         user_id: UUID,
         notebook_id: UUID,
-        source_id: UUID,
+        source_id: UUID | None = None,
+        note_id: UUID | None = None,
+        content_type: str = "source",
     ) -> None:
-        """Store vectors while enforcing trusted ownership metadata."""
+        """Store vectors with trusted ownership and content metadata."""
         if len(vectors) != len(payloads):
-            raise ValueError("Each payload must have one corresponding vector.")
+            raise ValueError(
+                "Each payload must have one corresponding vector."
+            )
+
+        if content_type not in {"source", "note"}:
+            raise ValueError("content_type must be 'source' or 'note'.")
+
+        if content_type == "source" and source_id is None:
+            raise ValueError("source_id is required for source chunks.")
+
+        if content_type == "note" and note_id is None:
+            raise ValueError("note_id is required for note chunks.")
 
         if not vectors:
             return
@@ -67,13 +93,21 @@ class VectorStore:
                     f"Each vector must contain {self.vector_size} values."
                 )
 
-            # Ownership values come from trusted arguments, not caller payloads.
+            # Ownership and identity fields come from trusted arguments.
+            # Do not allow payload data to override them.
             trusted_payload = {
                 **payload,
                 "user_id": str(user_id),
                 "notebook_id": str(notebook_id),
-                "source_id": str(source_id),
+                "content_type": content_type,
             }
+
+            if content_type == "source":
+                trusted_payload["source_id"] = str(source_id)
+                trusted_payload.pop("note_id", None)
+            else:
+                trusted_payload["note_id"] = str(note_id)
+                trusted_payload.pop("source_id", None)
 
             points.append(
                 models.PointStruct(
@@ -96,7 +130,7 @@ class VectorStore:
         notebook_id: UUID,
         source_id: UUID,
     ) -> None:
-        """Delete only vectors belonging to this user's source."""
+        """Delete only vectors belonging to this user's PDF source."""
         ownership_filter = models.Filter(
             must=[
                 models.FieldCondition(
@@ -122,13 +156,50 @@ class VectorStore:
             wait=True,
         )
 
+    def delete_note_chunks(
+        self,
+        *,
+        user_id: UUID,
+        notebook_id: UUID,
+        note_id: UUID,
+    ) -> None:
+        """Delete only vectors belonging to this user's notebook note."""
+        ownership_filter = models.Filter(
+            must=[
+                models.FieldCondition(
+                    key="user_id",
+                    match=models.MatchValue(value=str(user_id)),
+                ),
+                models.FieldCondition(
+                    key="notebook_id",
+                    match=models.MatchValue(value=str(notebook_id)),
+                ),
+                models.FieldCondition(
+                    key="note_id",
+                    match=models.MatchValue(value=str(note_id)),
+                ),
+                models.FieldCondition(
+                    key="content_type",
+                    match=models.MatchValue(value="note"),
+                ),
+            ]
+        )
+
+        self.client.delete(
+            collection_name=self.collection_name,
+            points_selector=models.FilterSelector(
+                filter=ownership_filter,
+            ),
+            wait=True,
+        )
+
     def delete_notebook_chunks(
         self,
         *,
         user_id: UUID,
         notebook_id: UUID,
     ) -> None:
-        """Delete only vectors belonging to this user's notebook."""
+        """Delete vectors belonging to this user's notebook."""
         ownership_filter = models.Filter(
             must=[
                 models.FieldCondition(
@@ -160,7 +231,9 @@ class VectorStore:
     ) -> list[models.ScoredPoint]:
         """Retrieve chunks strictly scoped to the authenticated user and notebook."""
         if not user_id or not notebook_id:
-            raise ValueError("user_id and notebook_id are required for vector search.")
+            raise ValueError(
+                "user_id and notebook_id are required for vector search."
+            )
 
         if len(query_vector) != self.vector_size:
             raise ValueError(

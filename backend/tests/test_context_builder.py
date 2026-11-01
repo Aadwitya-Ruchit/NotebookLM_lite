@@ -1,4 +1,3 @@
-
 import pytest
 
 from app.rag.context_builder import ContextBuilder
@@ -75,3 +74,24 @@ def test_context_respects_approximate_token_budget():
 
     assert "Second chunk should not appear" not in context
     assert len(context) <= 20 * 4
+
+
+def test_build_context_formats_note_chunks():
+    builder = ContextBuilder()
+
+    chunks = [
+        {
+            "text": "Architecture discussion notes.",
+            "score": 0.92,
+            "metadata": {
+                "content_type": "note",
+                "title": "Architecture Plan",
+                "note_id": "note-456",
+            },
+        }
+    ]
+
+    context = builder.build_context(chunks)
+
+    assert "[Note: Architecture Plan | Note ID: note-456]" in context
+    assert "Architecture discussion notes." in context
