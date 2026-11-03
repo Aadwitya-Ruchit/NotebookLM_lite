@@ -1,4 +1,3 @@
-
 """Provider-independent interface for LLM answer generation."""
 
 from abc import ABC, abstractmethod
@@ -15,6 +14,7 @@ class BaseLLMProvider(ABC):
         user_prompt: str,
         temperature: float = 0.2,
         max_tokens: int = 1000,
+        history: list[dict[str, str]] | None = None,
     ) -> str:
         """Generate a text response from system and user prompts."""
         raise NotImplementedError

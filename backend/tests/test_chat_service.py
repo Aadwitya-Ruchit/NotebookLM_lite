@@ -223,3 +223,71 @@ def test_answer_passes_context_and_question_to_llm(setup_chat_service):
 
     assert kwargs["temperature"] == 0.2
     assert kwargs["max_tokens"] == 1000
+
+
+def test_answer_passes_history_to_llm(setup_chat_service):
+    service, _, _, llm, user_id, notebook_id = setup_chat_service
+
+    history = [
+        {"role": "user", "content": "What is Python?"},
+        {"role": "assistant", "content": "Python is a language."},
+    ]
+
+    service.answer(
+        question="Tell me more about it.",
+        user_id=user_id,
+        notebook_id=notebook_id,
+        history=history,
+    )
+
+    kwargs = llm.generate.call_args.kwargs
+    assert kwargs["history"] == history
+    assert "Tell me more about it." in kwargs["user_prompt"]
+
+
+def test_answer_bounds_history_to_six_messages(setup_chat_service):
+    service, _, _, llm, user_id, notebook_id = setup_chat_service
+
+    long_history = [
+        {"role": "user", "content": f"Q{i}"} for i in range(10)
+    ]
+
+    service.answer(
+        question="Next question",
+        user_id=user_id,
+        notebook_id=notebook_id,
+        history=long_history,
+    )
+
+    kwargs = llm.generate.call_args.kwargs
+    passed_history = kwargs["history"]
+    assert len(passed_history) == 6
+    assert passed_history == long_history[-6:]
+
+
+def test_answer_keeps_context_separate_from_history(setup_chat_service):
+    service, _, _, llm, user_id, notebook_id = setup_chat_service
+
+    history = [
+        {"role": "user", "content": "Earlier query"},
+        {"role": "assistant", "content": "Earlier response"},
+    ]
+
+    service.answer(
+        question="Current query",
+        user_id=user_id,
+        notebook_id=notebook_id,
+        history=history,
+    )
+
+    kwargs = llm.generate.call_args.kwargs
+    passed_history = kwargs["history"]
+
+    # History should contain only previous conversation turns, no context injection
+    for item in passed_history:
+        assert "untrusted reference material" not in item["content"]
+        assert "Python is a programming language." not in item["content"]
+
+    # Context is strictly located in the user prompt
+    assert "untrusted reference material" in kwargs["user_prompt"]
+    assert "Python is a programming language." in kwargs["user_prompt"]

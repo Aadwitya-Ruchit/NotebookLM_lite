@@ -120,3 +120,34 @@ def test_generate_handles_rate_limit(provider):
             system_prompt="Help.",
             user_prompt="Hello.",
         )
+
+
+def test_generate_includes_history_messages(provider):
+    provider.client.chat.completions.create = MagicMock(
+        return_value=SimpleNamespace(
+            choices=[
+                SimpleNamespace(
+                    message=SimpleNamespace(content="Answer with history.")
+                )
+            ]
+        )
+    )
+
+    history = [
+        {"role": "user", "content": "Previous question"},
+        {"role": "assistant", "content": "Previous answer"},
+    ]
+
+    result = provider.generate(
+        system_prompt="System instructions.",
+        user_prompt="Current question.",
+        history=history,
+    )
+
+    assert result == "Answer with history."
+    messages = provider.client.chat.completions.create.call_args.kwargs["messages"]
+    assert len(messages) == 4
+    assert messages[0] == {"role": "system", "content": "System instructions."}
+    assert messages[1] == {"role": "user", "content": "Previous question"}
+    assert messages[2] == {"role": "assistant", "content": "Previous answer"}
+    assert messages[3] == {"role": "user", "content": "Current question."}

@@ -62,3 +62,9 @@ class Notebook(Base):
     back_populates="notebook",
     cascade="all, delete-orphan",
     )
+
+    conversations = relationship(
+    "Conversation",
+    back_populates="notebook",
+    cascade="all, delete-orphan",
+    )

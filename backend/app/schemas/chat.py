@@ -1,8 +1,11 @@
+from uuid import UUID
+
 from pydantic import BaseModel, Field, field_validator
 
 
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1)
+    conversation_id: UUID | None = None
 
     @field_validator("message", mode="before")
     @classmethod
@@ -25,3 +28,4 @@ class SourceReference(BaseModel):
 class ChatResponse(BaseModel):
     answer: str
     sources: list[SourceReference]
+    conversation_id: UUID | None = None

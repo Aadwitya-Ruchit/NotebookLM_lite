@@ -34,6 +34,8 @@ def chat_with_notebook(
         question=chat_in.message,
         user_id=current_user.id,
         notebook_id=notebook_id,
+        conversation_id=chat_in.conversation_id,
+        db=db,
     )
 
     return result
