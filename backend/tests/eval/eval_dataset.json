@@ -1,0 +1,277 @@
+{
+  "dataset_version": "1.0",
+  "notebook_key": "eval_notebook",
+  "questions": [
+    {
+      "question_id": "q01",
+      "category": "direct_factual",
+      "notebook_key": "eval_notebook",
+      "question": "What is the default MemTable size threshold in NebulaDB before flushing to Level 0 SSTables?",
+      "expected_chunks": [
+        {
+          "source_key": "nebuladb_architecture",
+          "page": 1,
+          "chunk_index": 1
+        }
+      ],
+      "answerable": true
+    },
+    {
+      "question_id": "q02",
+      "category": "direct_factual",
+      "notebook_key": "eval_notebook",
+      "question": "What is the follower heartbeat interval configured in the Starlight Consensus protocol?",
+      "expected_chunks": [
+        {
+          "source_key": "nebuladb_architecture",
+          "page": 2,
+          "chunk_index": 2
+        }
+      ],
+      "answerable": true
+    },
+    {
+      "question_id": "q03",
+      "category": "direct_factual",
+      "notebook_key": "eval_notebook",
+      "question": "What are the guaranteed Recovery Time Objective (RTO) and Recovery Point Objective (RPO) during disaster recovery?",
+      "expected_chunks": [
+        {
+          "source_key": "nebuladb_operations",
+          "page": 1,
+          "chunk_index": 1
+        }
+      ],
+      "answerable": true
+    },
+    {
+      "question_id": "q04",
+      "category": "multiple_chunks",
+      "notebook_key": "eval_notebook",
+      "question": "How does NebulaDB execute columnar queries and what graph index parameters configure its vector search?",
+      "expected_chunks": [
+        {
+          "source_key": "nebuladb_architecture",
+          "page": 3,
+          "chunk_index": 4
+        },
+        {
+          "source_key": "nebuladb_architecture",
+          "page": 3,
+          "chunk_index": 5
+        }
+      ],
+      "answerable": true
+    },
+    {
+      "question_id": "q05",
+      "category": "multiple_chunks",
+      "notebook_key": "eval_notebook",
+      "question": "What encryption algorithm protects data at rest and how is internal network traffic secured between nodes?",
+      "expected_chunks": [
+        {
+          "source_key": "nebuladb_operations",
+          "page": 2,
+          "chunk_index": 2
+        },
+        {
+          "source_key": "nebuladb_operations",
+          "page": 2,
+          "chunk_index": 3
+        }
+      ],
+      "answerable": true
+    },
+    {
+      "question_id": "q06",
+      "category": "multiple_pdf_pages",
+      "notebook_key": "eval_notebook",
+      "question": "What distributed consensus protocol is used by NebulaDB and how frequently are automated snapshots taken?",
+      "expected_chunks": [
+        {
+          "source_key": "nebuladb_architecture",
+          "page": 2,
+          "chunk_index": 2
+        },
+        {
+          "source_key": "nebuladb_operations",
+          "page": 1,
+          "chunk_index": 0
+        }
+      ],
+      "answerable": true
+    },
+    {
+      "question_id": "q07",
+      "category": "multiple_pdf_pages",
+      "notebook_key": "eval_notebook",
+      "question": "What storage layout handles inbound writes and what encryption standard protects SSTables on disk?",
+      "expected_chunks": [
+        {
+          "source_key": "nebuladb_architecture",
+          "page": 1,
+          "chunk_index": 0
+        },
+        {
+          "source_key": "nebuladb_operations",
+          "page": 2,
+          "chunk_index": 2
+        }
+      ],
+      "answerable": true
+    },
+    {
+      "question_id": "q08",
+      "category": "note_only",
+      "notebook_key": "eval_notebook",
+      "question": "What administrative command forces an immediate Level 0 SSTable compaction during write stalls?",
+      "expected_chunks": [
+        {
+          "note_key": "note_compaction_tuning",
+          "chunk_index": 0
+        }
+      ],
+      "answerable": true
+    },
+    {
+      "question_id": "q09",
+      "category": "note_only",
+      "notebook_key": "eval_notebook",
+      "question": "What are the recommended node count and hardware resource specifications for a production NebulaDB cluster?",
+      "expected_chunks": [
+        {
+          "note_key": "note_cluster_deployment",
+          "chunk_index": 0
+        }
+      ],
+      "answerable": true
+    },
+    {
+      "question_id": "q10",
+      "category": "note_only",
+      "notebook_key": "eval_notebook",
+      "question": "What are the four role tiers in NebulaDB's role-based access control system?",
+      "expected_chunks": [
+        {
+          "note_key": "note_user_access_policy",
+          "chunk_index": 0
+        }
+      ],
+      "answerable": true
+    },
+    {
+      "question_id": "q11",
+      "category": "mixed_pdf_and_note",
+      "notebook_key": "eval_notebook",
+      "question": "What is the default MemTable threshold in NebulaDB and what should it be adjusted to when write throughput exceeds 50,000 IOPS?",
+      "expected_chunks": [
+        {
+          "source_key": "nebuladb_architecture",
+          "page": 1,
+          "chunk_index": 1
+        },
+        {
+          "note_key": "note_compaction_tuning",
+          "chunk_index": 0
+        }
+      ],
+      "answerable": true
+    },
+    {
+      "question_id": "q12",
+      "category": "mixed_pdf_and_note",
+      "notebook_key": "eval_notebook",
+      "question": "What network port is designated for internal cluster traffic and what dedicated NVMe disk size is required per node?",
+      "expected_chunks": [
+        {
+          "source_key": "nebuladb_operations",
+          "page": 2,
+          "chunk_index": 3
+        },
+        {
+          "note_key": "note_cluster_deployment",
+          "chunk_index": 0
+        }
+      ],
+      "answerable": true
+    },
+    {
+      "question_id": "q13",
+      "category": "mixed_pdf_and_note",
+      "notebook_key": "eval_notebook",
+      "question": "What protocol authenticates internal cluster network communication and what is the validity duration for service account API tokens?",
+      "expected_chunks": [
+        {
+          "source_key": "nebuladb_operations",
+          "page": 2,
+          "chunk_index": 3
+        },
+        {
+          "note_key": "note_user_access_policy",
+          "chunk_index": 0
+        }
+      ],
+      "answerable": true
+    },
+    {
+      "question_id": "q14",
+      "category": "multiple_relevant_chunks",
+      "notebook_key": "eval_notebook",
+      "question": "How does NebulaDB ensure write durability across availability zones and what local drive is required for deployment?",
+      "expected_chunks": [
+        {
+          "source_key": "nebuladb_architecture",
+          "page": 1,
+          "chunk_index": 0
+        },
+        {
+          "note_key": "note_cluster_deployment",
+          "chunk_index": 0
+        }
+      ],
+      "answerable": true
+    },
+    {
+      "question_id": "q15",
+      "category": "multiple_relevant_chunks",
+      "notebook_key": "eval_notebook",
+      "question": "What quorum condition is required to prevent split-brain state, and where is the emergency break-glass root certificate stored?",
+      "expected_chunks": [
+        {
+          "source_key": "nebuladb_architecture",
+          "page": 2,
+          "chunk_index": 3
+        },
+        {
+          "note_key": "note_user_access_policy",
+          "chunk_index": 0
+        }
+      ],
+      "answerable": true
+    },
+    {
+      "question_id": "q16",
+      "category": "unanswerable",
+      "notebook_key": "eval_notebook",
+      "question": "What Java Virtual Machine garbage collector flags are recommended for NebulaDB client SDK connections?",
+      "expected_chunks": [],
+      "answerable": false
+    },
+    {
+      "question_id": "q17",
+      "category": "unanswerable",
+      "notebook_key": "eval_notebook",
+      "question": "How do you configure the PostgreSQL foreign data wrapper extension inside NebulaDB to query external tables?",
+      "expected_chunks": [],
+      "answerable": false
+    },
+    {
+      "question_id": "q18",
+      "category": "unanswerable",
+      "notebook_key": "eval_notebook",
+      "question": "What is the default eviction policy for the Redis caching tier in NebulaDB clusters?",
+      "expected_chunks": [],
+      "answerable": false
+    }
+  ]
+}
