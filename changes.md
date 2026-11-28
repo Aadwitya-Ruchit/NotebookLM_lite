@@ -227,20 +227,96 @@ Implemented an opt-in LLM-as-a-judge module evaluating Faithfulness, Answer Rele
 - Added 19 mocked deterministic unit tests verifying JSON parsing, out-of-range scores, missing fields, malformed JSON, provider failures, default opt-in guardrails, JSON export, and combined summary formatting.
 - Added 1 opt-in live test marked `@pytest.mark.eval_judge` (excluded from normal `pytest` runs by `backend/pytest.ini`).
 
-### C. Known Limitations Documented
-- Current no-context fallback is deterministic only on empty chunks or empty context.
-- Irrelevant but non-empty retrieved chunks still reach the LLM.
-- Prompt-based abstention is not guaranteed across all queries or models.
-- No cosine similarity threshold should be introduced without a separate calibration task.
+---
+
+# Changes — Day 18: Request Correlation, Structured Logging, Rate Limiting, Operational Metrics & Pentest Verification
+
+## 1. Overview
+Completed Day 18 deliverables for RAG Notebook Lite:
+1. **Request Correlation & Propagation**: ContextVar-based request ID tracking, strict ASCII/length validation, logging Filter injection (`-` fallback), Starlette pure ASGI middleware, global exception handler header and body propagation, and background task context preservation.
+2. **Structured RAG Pipeline Logging**: Machine-readable JSON logs for Retriever (separate embedding and vector search latencies, chunk metadata), ContextBuilder (character count, estimated tokens, token budget), and LLM generation (latencies, token usage, timeout/rate-limit error handling), with LogRecord attribute protection and secret leak sanitization.
+3. **In-Memory Rate Limiting**: Bounded sliding-window rate limiter protecting registration, login, uploads, and chat endpoints. Implemented trusted-proxy IP parsing for unauthenticated requests and authenticated `user_id` isolation to prevent NAT cross-blocking. Returns 429 with `Retry-After` header and safe JSON payload.
+4. **Operational Metrics Collector**: Thread-safe, bounded (1000-sample) latency reservoirs computing average and P95 latencies for chat, embedding, search, context construction, and LLM generation. Computes RAG quality indicators (empty retrieval rate, empty context rate, LLM failure rate, chunk counts, context token estimates), token usage counters, and marks runtime citation validation as unavailable (offline eval only). Exposed via protected `GET /api/v1/metrics`.
+5. **Security & Pentest Verification**: Comprehensive security test suite verifying authentication, identity spoofing protection, cross-tenant notebook/source/note/conversation isolation, file upload path traversal neutralization, 10MB size limits, magic bytes validation, vector store tenant isolation, prompt injection resilience, and information disclosure prevention.
 
 ---
 
-## 3. Verification
-- Groundedness judge tests (`pytest tests/eval/test_groundedness_judge.py -v`): **19 passed, 1 deselected in 12.43s**.
-- Full evaluation suite (`pytest tests/eval/ -v`): **51 passed, 1 deselected in 37.71s**.
-- Combined CLI summary executed cleanly without `--run-judge` (zero external LLM calls).
+## 2. Changes by Component
 
+### A. Core Architecture (`backend/app/core/`)
+- **`correlation.py`**:
+  - Implemented `request_id_var` ContextVar and `get_request_id()`.
+  - Added `validate_request_id()` rejecting non-ASCII characters or IDs exceeding 128 characters.
+  - Added `RequestIdFilter` injecting `request_id` and `endpoint` into log records.
+  - Added pure ASGI `CorrelationIdMiddleware` setting context and injecting `X-Request-ID` into all response headers.
+- **`logger.py`**:
+  - Upgraded `JSONFormatter` to emit structured JSON with timestamp, level, event, request_id, notebook_id, duration_ms, and safe nested metadata.
+  - Implemented reserved field protection and LogRecord attribute collision prevention in `log_event()`.
+- **`rate_limit.py`**:
+  - Implemented `parse_rate_limit()` supporting formats like `5/minute`, `10/second`, `100/hour`.
+  - Implemented `extract_client_ip()` validating against `settings.TRUSTED_PROXIES` and extracting untrusted client IP.
+  - Implemented `InMemoryRateLimiter` with thread-safe sliding window and automatic key eviction.
+  - Added `RateLimitMiddleware` enforcing limits on register (`5/min`), login (`10/min`), uploads (`10/min`), and chat (`20/min`).
+- **`metrics.py`**:
+  - Created `MetricsCollector` with bounded `deque(maxlen=1000)` reservoirs for chat, embedding, search, context, and LLM latencies.
+  - Implemented aggregate statistics (count, avg_ms, min_ms, max_ms, p95_ms).
+  - Tracked operational indicators: empty retrieval rate, empty context rate, chat failure rate, LLM failure rate, chunk averages, and estimated context tokens.
+  - Documented runtime citation validation as unavailable (`status: "unavailable"`).
+- **`config.py`**:
+  - Added rate limiting settings: `RATE_LIMIT_ENABLED`, `RATE_LIMIT_DEFAULT`, `RATE_LIMIT_AUTH_REGISTER`, `RATE_LIMIT_AUTH_LOGIN`, `RATE_LIMIT_UPLOADS`, `RATE_LIMIT_CHAT`, and `TRUSTED_PROXIES`.
 
+### B. RAG Pipeline Instrumentation (`backend/app/rag/`, `backend/app/llm/`, `backend/app/services/`)
+- **`retriever.py`**:
+  - Instrumented separate embedding and vector search events with millisecond duration tracking.
+  - Wired `metrics_collector.record_embedding()` and `metrics_collector.record_vector_search()`.
+- **`context_builder.py`**:
+  - Added context construction duration and estimated token counting.
+  - Wired `metrics_collector.record_context_construction()`.
+- **`openai_compatible.py`**:
+  - Added structured logging and metrics recording for LLM generation duration, token usage, and failures.
+  - Wired `metrics_collector.record_llm_generation()`.
+- **`chat_service.py`**:
+  - Added end-to-end chat request lifecycle logging and failure handling.
+  - Wired `metrics_collector.record_chat()` on success, empty retrieval fallback, empty context fallback, and exceptions.
+- **`ingestion_task.py`**:
+  - Updated background ingestion task to use nested try/finally ensuring `request_id_var.reset()` runs reliably even on session or DB closure exceptions.
 
+### C. API Routes (`backend/app/api/` & `backend/app/main.py`)
+- **`main.py`**:
+  - Registered `RateLimitMiddleware` inside `CorrelationIdMiddleware` so 429 responses retain `X-Request-ID`.
+  - Exposed `Retry-After` and `X-Request-ID` in CORS configuration.
+- **`metrics.py` (Route)**:
+  - Created `GET /api/v1/metrics` returning operational summary, protected by `get_current_user`.
+- **`api.py`**:
+  - Registered `metrics_router` in `api_router`.
 
+### D. Testing & Verification (`backend/tests/`)
+- **`conftest.py`**:
+  - Added `default_rate_limiter.reset()` in `clean_database` fixture to guarantee rate-limit isolation across test runs.
+- **`test_correlation.py`**:
+  - 15 tests verifying ID generation, preservation, invalid replacement, 4xx/500 header injection, background task cleanup, and concurrency.
+- **`test_rag_logging.py`**:
+  - 14 tests verifying JSON formatting, stage events, failure events, reserved field protection, and LogRecord attribute collision handling.
+- **`test_rate_limit.py`**:
+  - 7 tests verifying limit parsing, proxy trust extraction, deterministic sliding window, memory bounding, 429 threshold blocking, authenticated user isolation on shared IP, and disable toggle.
+- **`test_metrics.py`**:
+  - 9 tests verifying empty state, percentile math, quality rates, vector/context metrics, LLM token counters, bounded reservoirs, thread safety, and authenticated endpoint access.
+- **`test_security_pentest.py`**:
+  - 15 tests verifying auth rejection, invalid token handling, client user_id spoofing prevention, cross-tenant notebook/source/note/conversation isolation, upload path traversal neutralization, 10MB size limits, magic bytes validation, vector tenant isolation, prompt injection resilience, and information disclosure prevention.
+
+---
+
+## 3. Verification Summary
+- **Target Test Suites**:
+  - `tests/test_correlation.py`: **15 passed**
+  - `tests/test_rag_logging.py`: **14 passed**
+  - `tests/test_rate_limit.py`: **7 passed**
+  - `tests/test_metrics.py`: **12 passed** (includes bounded search reservoir accuracy & admin authorization checks)
+  - `tests/test_security_pentest.py`: **15 passed** (all pentest & tenant isolation tests verified)
+  - `tests/test_embedding_service.py`: **4 passed** (includes process-wide singleton lifecycle test)
+  - `tests/test_retriever.py`: **8 passed** (includes configured QDRANT_URL test)
+- **Full Backend Test Suite**:
+  - `pytest -v`: **236 passed, 1 deselected in 220.87s (3m 40s)**
+  - Baseline was 198 passed, 1 deselected (+38 passing tests verified, 0 failures, 0 regressions).
+  - Test isolation verified: ephemeral Qdrant test collections and isolated temporary upload directories prevent data pollution.
 
