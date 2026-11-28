@@ -5,8 +5,10 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import decode_access_token
+from app.models.user import User
 from app.repo import user_repo
 
 
@@ -51,3 +53,15 @@ def get_current_user(
         )
 
     return user
+
+
+def require_admin_user(
+    current_user: User = Depends(get_current_user),
+) -> User:
+    """Authorize access strictly for designated administrator(s)."""
+    if not settings.ADMIN_EMAIL or current_user.email.lower() != settings.ADMIN_EMAIL.lower():
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access forbidden: operational metrics are restricted to administrators.",
+        )
+    return current_user

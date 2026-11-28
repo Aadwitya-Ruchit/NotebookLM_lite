@@ -37,4 +37,5 @@ def get_llm_provider() -> BaseLLMProvider:
         base_url=base_url,
         model=settings.LLM_MODEL,
         timeout=settings.LLM_TIMEOUT,
+        provider_name=provider,
     )

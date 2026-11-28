@@ -4,22 +4,26 @@ from uuid import UUID, uuid4
 
 from qdrant_client import QdrantClient, models
 
+from app.core.config import settings
+
 
 class VectorStore:
     """Store and retrieve embedded chunks in Qdrant."""
 
     def __init__(
         self,
-        url: str = "http://localhost:6333",
-        collection_name: str = "rag_notebook_chunks",
+        url: str | None = None,
+        collection_name: str | None = None,
         vector_size: int = 384,
     ) -> None:
         if vector_size <= 0:
             raise ValueError("vector_size must be greater than zero.")
 
-        self.collection_name = collection_name
+        self.collection_name = collection_name or getattr(settings, "QDRANT_COLLECTION", "rag_notebook_chunks")
         self.vector_size = vector_size
-        self.client = QdrantClient(url=url)
+        qdrant_url = url or getattr(settings, "QDRANT_URL", "http://localhost:6333")
+        self.url = qdrant_url
+        self.client = QdrantClient(url=qdrant_url)
 
     def ensure_collection(self) -> None:
         """Create the collection and ensure required payload indexes exist."""
@@ -131,6 +135,9 @@ class VectorStore:
         source_id: UUID,
     ) -> None:
         """Delete only vectors belonging to this user's PDF source."""
+        if not self.client.collection_exists(self.collection_name):
+            return
+
         ownership_filter = models.Filter(
             must=[
                 models.FieldCondition(
@@ -164,6 +171,9 @@ class VectorStore:
         note_id: UUID,
     ) -> None:
         """Delete only vectors belonging to this user's notebook note."""
+        if not self.client.collection_exists(self.collection_name):
+            return
+
         ownership_filter = models.Filter(
             must=[
                 models.FieldCondition(
@@ -200,6 +210,9 @@ class VectorStore:
         notebook_id: UUID,
     ) -> None:
         """Delete vectors belonging to this user's notebook."""
+        if not self.client.collection_exists(self.collection_name):
+            return
+
         ownership_filter = models.Filter(
             must=[
                 models.FieldCondition(
@@ -242,6 +255,9 @@ class VectorStore:
 
         if limit <= 0:
             raise ValueError("limit must be greater than zero.")
+
+        if not self.client.collection_exists(self.collection_name):
+            return []
 
         tenant_filter = models.Filter(
             must=[

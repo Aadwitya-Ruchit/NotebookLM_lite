@@ -1,5 +1,14 @@
 """Build token-budgeted context from retrieved notebook chunks."""
 
+import logging
+import time
+from typing import Any
+
+from app.core.logger import log_event
+from app.core.metrics import metrics_collector
+
+logger = logging.getLogger(__name__)
+
 
 class ContextBuilder:
     """Format retrieved chunks into context for an LLM."""
@@ -15,10 +24,17 @@ class ContextBuilder:
         """Approximate token count; actual counts depend on the LLM tokenizer."""
         return max(1, (len(text) + 3) // 4)
 
-    def build_context(self, chunks: list[dict]) -> str:
+    def build_context(
+        self,
+        chunks: list[dict],
+        notebook_id: Any | None = None,
+    ) -> str:
         """Format PDF sources and notes within the estimated token budget."""
+        t0 = time.perf_counter()
         context_parts: list[str] = []
         used_tokens = 0
+        chunks_considered = len(chunks)
+        chunks_selected = 0
 
         for chunk in chunks:
             text = chunk.get("text")
@@ -60,10 +76,40 @@ class ContextBuilder:
 
                 if shortened_text:
                     context_parts.append(f"{header}\n{shortened_text}")
+                    chunks_selected += 1
 
                 break
 
             context_parts.append(section)
             used_tokens += section_tokens
+            chunks_selected += 1
 
-        return "\n\n---\n\n".join(context_parts)
+        final_context = "\n\n---\n\n".join(context_parts)
+        duration_ms = round((time.perf_counter() - t0) * 1000, 2)
+        char_count = len(final_context)
+        estimated_tokens = self._estimate_tokens(final_context) if final_context else 0
+
+        resolved_nb_id = notebook_id
+        if resolved_nb_id is None and chunks:
+            resolved_nb_id = (chunks[0].get("metadata") or {}).get("notebook_id")
+
+        metrics_collector.record_context_construction(
+            duration_ms=duration_ms,
+            token_estimate=estimated_tokens,
+            success=True,
+        )
+
+        log_event(
+            logger,
+            event="context_construction",
+            status="completed",
+            duration_ms=duration_ms,
+            notebook_id=resolved_nb_id,
+            chunks_considered=chunks_considered,
+            chunks_selected=chunks_selected,
+            character_count=char_count,
+            estimated_tokens=estimated_tokens,
+            token_budget=self.max_tokens,
+        )
+
+        return final_context

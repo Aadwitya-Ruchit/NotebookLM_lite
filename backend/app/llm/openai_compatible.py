@@ -1,9 +1,16 @@
 """Adapter for LLM APIs that support the OpenAI chat-completions format."""
 
+import logging
+import time
+from typing import Any
 from openai import OpenAI, APITimeoutError, RateLimitError
 
 from app.core.exceptions import LLMTimeoutError, LLMRateLimitError
+from app.core.logger import log_event
+from app.core.metrics import metrics_collector
 from app.llm.base import BaseLLMProvider
+
+logger = logging.getLogger(__name__)
 
 
 class OpenAICompatibleProvider(BaseLLMProvider):
@@ -16,6 +23,7 @@ class OpenAICompatibleProvider(BaseLLMProvider):
         base_url: str,
         model: str,
         timeout: float = 30.0,
+        provider_name: str = "openai_compatible",
     ) -> None:
         if not api_key.strip():
             raise ValueError("LLM API key must not be empty.")
@@ -27,6 +35,8 @@ class OpenAICompatibleProvider(BaseLLMProvider):
             raise ValueError("LLM model must not be empty.")
 
         self.model = model
+        self.provider_name = provider_name
+        self.last_usage: dict[str, Any] | None = None
         self.client = OpenAI(
             api_key=api_key,
             base_url=base_url,
@@ -61,6 +71,17 @@ class OpenAICompatibleProvider(BaseLLMProvider):
                 })
         messages.append({"role": "user", "content": user_prompt})
 
+        log_event(
+            logger,
+            event="llm_generation",
+            status="started",
+            provider=self.provider_name,
+            model=self.model,
+            max_tokens=max_tokens,
+            temperature=temperature,
+        )
+
+        t0 = time.perf_counter()
         try:
             response = self.client.chat.completions.create(
                 model=self.model,
@@ -70,20 +91,103 @@ class OpenAICompatibleProvider(BaseLLMProvider):
             )
 
         except APITimeoutError as exc:
+            duration_ms = round((time.perf_counter() - t0) * 1000, 2)
+            metrics_collector.record_llm_generation(duration_ms, success=False)
+            log_event(
+                logger,
+                event="llm_generation",
+                level=logging.ERROR,
+                status="failed",
+                duration_ms=duration_ms,
+                provider=self.provider_name,
+                model=self.model,
+                error="LLMTimeoutError",
+            )
             raise LLMTimeoutError(
                 "The LLM provider request timed out."
             ) from exc
 
         except RateLimitError as exc:
+            duration_ms = round((time.perf_counter() - t0) * 1000, 2)
+            metrics_collector.record_llm_generation(duration_ms, success=False)
+            log_event(
+                logger,
+                event="llm_generation",
+                level=logging.ERROR,
+                status="failed",
+                duration_ms=duration_ms,
+                provider=self.provider_name,
+                model=self.model,
+                error="LLMRateLimitError",
+            )
             raise LLMRateLimitError(
                 "The LLM provider rate limit was exceeded."
             ) from exc
 
+        except Exception as exc:
+            duration_ms = round((time.perf_counter() - t0) * 1000, 2)
+            metrics_collector.record_llm_generation(duration_ms, success=False)
+            log_event(
+                logger,
+                event="llm_generation",
+                level=logging.ERROR,
+                status="failed",
+                duration_ms=duration_ms,
+                provider=self.provider_name,
+                model=self.model,
+                error=type(exc).__name__,
+            )
+            raise
+
+        duration_ms = round((time.perf_counter() - t0) * 1000, 2)
+
+        # Inspect token usage safely
+        raw_usage = getattr(response, "usage", None)
+        if raw_usage is not None:
+            usage_data: dict[str, Any] = {
+                "prompt_tokens": getattr(raw_usage, "prompt_tokens", None),
+                "completion_tokens": getattr(raw_usage, "completion_tokens", None),
+                "total_tokens": getattr(raw_usage, "total_tokens", None),
+            }
+        else:
+            usage_data = {"status": "unavailable"}
+
+        self.last_usage = usage_data
+
         content = response.choices[0].message.content
 
         if not content or not content.strip():
+            metrics_collector.record_llm_generation(
+                duration_ms, success=False, usage=usage_data
+            )
+            log_event(
+                logger,
+                event="llm_generation",
+                level=logging.ERROR,
+                status="failed",
+                duration_ms=duration_ms,
+                provider=self.provider_name,
+                model=self.model,
+                error="EmptyResponse",
+                usage=usage_data,
+            )
             raise RuntimeError(
                 "The LLM provider returned an empty response."
             )
+
+        metrics_collector.record_llm_generation(
+            duration_ms, success=True, usage=usage_data
+        )
+        log_event(
+            logger,
+            event="llm_generation",
+            status="completed",
+            duration_ms=duration_ms,
+            provider=self.provider_name,
+            model=self.model,
+            usage=usage_data,
+            input_tokens=usage_data.get("prompt_tokens") if isinstance(usage_data, dict) else None,
+            output_tokens=usage_data.get("completion_tokens") if isinstance(usage_data, dict) else None,
+        )
 
         return content.strip()

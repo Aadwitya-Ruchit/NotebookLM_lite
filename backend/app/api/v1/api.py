@@ -7,6 +7,7 @@ from app.api.routes.sources import router as sources_router
 from app.api.routes.chat import router as chat_router
 from app.api.routes.notes import router as notes_router
 from app.api.routes.conversations import router as conversations_router
+from app.api.routes.metrics import router as metrics_router
 
 api_router = APIRouter()
 
@@ -17,3 +18,4 @@ api_router.include_router(sources_router)
 api_router.include_router(chat_router)
 api_router.include_router(notes_router)
 api_router.include_router(conversations_router)
+api_router.include_router(metrics_router)

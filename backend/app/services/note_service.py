@@ -1,7 +1,6 @@
 """Manage notebook notes and their Qdrant vector indexes."""
 
 import logging
-from functools import lru_cache
 from uuid import UUID
 
 from fastapi import HTTPException, status
@@ -11,7 +10,7 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 from app.repo.note_repo import NoteRepository
 from app.repo.notebook_repo import NotebookRepository
 from app.schemas.note import NoteCreate, NoteUpdate
-from app.rag.embedding_service import EmbeddingService
+from app.rag.embedding_service import EmbeddingService, get_embedding_service
 from app.rag.vector_store import VectorStore
 from app.core.config import settings
 
@@ -22,12 +21,6 @@ NOTE_SPLITTER = RecursiveCharacterTextSplitter(
     chunk_overlap=150,
     separators=["\n\n", "\n", " ", ""],
 )
-
-
-@lru_cache(maxsize=1)
-def get_embedding_service() -> EmbeddingService:
-    """Load the embedding model once instead of once per note operation."""
-    return EmbeddingService()
 
 
 class NoteService:

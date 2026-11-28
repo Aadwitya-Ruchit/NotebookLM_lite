@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     TEST_DATABASE_URL: str = ""
     SECRET_KEY: str = ""
     QDRANT_URL: str = "http://localhost:6333"
+    QDRANT_COLLECTION: str = "rag_notebook_chunks"
+    ADMIN_EMAIL: str = "admin@example.com"
 
     # Provider-independent LLM configuration
     LLM_PROVIDER: str = "aicredits"
@@ -20,6 +22,15 @@ class Settings(BaseSettings):
     LLM_MODEL: str = ""
     LLM_TIMEOUT: float = 30.0
     LLM_MAX_TOKENS: int = 1000
+
+    # Rate Limiting configuration
+    RATE_LIMIT_ENABLED: bool = True
+    RATE_LIMIT_DEFAULT: str = "60/minute"
+    RATE_LIMIT_AUTH_REGISTER: str = "5/minute"
+    RATE_LIMIT_AUTH_LOGIN: str = "10/minute"
+    RATE_LIMIT_UPLOADS: str = "10/minute"
+    RATE_LIMIT_CHAT: str = "20/minute"
+    TRUSTED_PROXIES: list[str] = ["127.0.0.1", "::1"]
 
     model_config = SettingsConfigDict(
         env_file=".env",

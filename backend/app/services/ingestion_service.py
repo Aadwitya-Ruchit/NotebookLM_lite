@@ -12,7 +12,7 @@ from app.rag.document_processor import (
     DocumentProcessingError,
     DocumentProcessor,
 )
-from app.rag.embedding_service import EmbeddingService
+from app.rag.embedding_service import EmbeddingService, get_embedding_service
 from app.rag.vector_store import VectorStore
 from app.repo.source_repo import get_source_by_id
 
@@ -22,11 +22,17 @@ logger = logging.getLogger(__name__)
 class IngestionService:
     """Extract, chunk, embed, and index an owned PDF source."""
 
-    def __init__(self) -> None:
-        self.document_processor = DocumentProcessor()
-        self.chunker = DocumentChunker()
-        self.embedding_service = EmbeddingService()
-        self.vector_store = VectorStore(url=settings.QDRANT_URL)
+    def __init__(
+        self,
+        document_processor: DocumentProcessor | None = None,
+        chunker: DocumentChunker | None = None,
+        embedding_service: EmbeddingService | None = None,
+        vector_store: VectorStore | None = None,
+    ) -> None:
+        self.document_processor = document_processor or DocumentProcessor()
+        self.chunker = chunker or DocumentChunker()
+        self.embedding_service = embedding_service or get_embedding_service()
+        self.vector_store = vector_store or VectorStore(url=settings.QDRANT_URL)
 
     def prepare_chunks_from_source(
         self,

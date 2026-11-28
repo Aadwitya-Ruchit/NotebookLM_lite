@@ -13,6 +13,7 @@ from fastapi import (
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
+from app.core.correlation import get_request_id
 from app.core.database import get_db
 from app.models.user import User
 from app.schemas.source import SourceResponse
@@ -58,6 +59,7 @@ def upload_notebook_source(
         ingestion_task,
         source_id=source.id,
         user_id=current_user.id,
+        request_id=get_request_id(),
     )
 
     return source

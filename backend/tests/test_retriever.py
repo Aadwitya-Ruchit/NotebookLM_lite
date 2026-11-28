@@ -109,3 +109,14 @@ def test_retrieve_returns_empty_list_when_nothing_matches():
     retriever, _, _ = make_retriever()
 
     assert retriever.retrieve("Question", uuid4(), uuid4()) == []
+
+
+def test_retriever_default_uses_settings_qdrant_url(monkeypatch):
+    """Verify Retriever defaults use the configured QDRANT_URL from settings."""
+    from app.core.config import settings
+
+    custom_url = "http://qdrant-prod:6333"
+    monkeypatch.setattr(settings, "QDRANT_URL", custom_url)
+
+    retriever = Retriever()
+    assert retriever.vector_store.url == custom_url
