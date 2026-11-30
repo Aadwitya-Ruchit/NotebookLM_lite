@@ -1,7 +1,7 @@
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import case, select
 from sqlalchemy.orm import Session
 
 from app.models.conversation import Conversation
@@ -39,7 +39,11 @@ class MessageRepository:
                     Conversation.id == conversation_id,
                     Conversation.user_id == user_id,
                 )
-                .order_by(Message.created_at.desc(), Message.id.desc())
+                .order_by(
+                    Message.created_at.desc(),
+                    case((Message.role == "assistant", 0), else_=1).asc(),
+                    Message.id.desc(),
+                )
                 .limit(limit)
             )
 
@@ -57,7 +61,11 @@ class MessageRepository:
                 Conversation.id == conversation_id,
                 Conversation.user_id == user_id,
             )
-            .order_by(Message.created_at.asc(), Message.id.asc())
+            .order_by(
+                Message.created_at.asc(),
+                case((Message.role == "user", 0), else_=1).asc(),
+                Message.id.asc(),
+            )
         )
         return list(db.scalars(statement).all())
 

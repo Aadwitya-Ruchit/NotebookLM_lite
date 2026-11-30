@@ -320,3 +320,77 @@ Completed Day 18 deliverables for RAG Notebook Lite:
   - Baseline was 198 passed, 1 deselected (+38 passing tests verified, 0 failures, 0 regressions).
   - Test isolation verified: ephemeral Qdrant test collections and isolated temporary upload directories prevent data pollution.
 
+---
+
+# Changes — Day 19: Test Isolation Fix, Production Multi-Stage Dockerfile & Hardened Docker Compose
+
+## 1. Overview
+Completed Day 19 deliverables for RAG Notebook Lite:
+1. **Diagnosis & Regression Fix for Blocked Tests**:
+   - Diagnosed test failures in `test_empty_retrieval_and_empty_context_fallbacks_logged` and `test_chat_lifecycle_failure_during_context_building`.
+   - Identified root cause: `ChatService.__init__` fell back to `get_llm_provider()` which validates `settings.LLM_API_KEY` (empty in test environment).
+   - Applied minimal, correct dependency injection: injected `llm_provider=Mock()` into the three `ChatService` test instances in `test_rag_logging.py`, matching the architecture pattern used across the test suite without weakening production config validation.
+   - Hardened `MessageRepository.list_by_conversation` tie-breaking when two messages share the same millisecond timestamp, ensuring user messages sort before assistant replies deterministically.
+2. **Production Multi-Stage Dockerfile**:
+   - Created multi-stage `Dockerfile` (`python:3.12-slim` builder and runtime).
+   - Configured non-root execution (`appuser`, UID/GID 10001).
+   - Installed dependencies in builder stage virtualenv (`/opt/venv`).
+   - Configured Python environment (`PYTHONUNBUFFERED=1`, `PYTHONDONTWRITEBYTECODE=1`, `PYTHONPATH=/app`).
+   - Created comprehensive root and backend `.dockerignore` files excluding `.env`, `.git`, tests, virtualenvs, and caches.
+   - Built and verified image `rag-notebook-backend:test` (and tagged `rag-notebook-backend:prod`).
+3. **Hardened Production Docker Compose (`docker-compose.prod.yml`)**:
+   - Created dedicated production compose configuration preserving existing development `docker-compose.yml`.
+   - Included FastAPI backend, PostgreSQL 16, and Qdrant.
+   - Internal service-to-service Docker networking (`rag_prod_network`). No public exposure of PostgreSQL or Qdrant ports.
+   - Named persistent volumes (`postgres_prod_data`, `qdrant_prod_data`, `backend_prod_uploads`).
+   - Healthchecks on all services: PostgreSQL (`pg_isready`), Qdrant (TCP check via `/dev/tcp`), Backend (`curl /api/v1/health`).
+   - Service dependency chaining: backend waits for healthy PostgreSQL and Qdrant before executing migrations and starting uvicorn.
+   - Automated startup migration execution via `alembic upgrade head` before `uvicorn app.main:app` (never `Base.metadata.create_all()`).
+   - No hardcoded production secrets: mandatory environment variables enforced via Compose interpolation (`${SECRET_KEY:?...}`, `${POSTGRES_PASSWORD:?...}`).
+   - Created `.env.prod.example` template and updated `.gitignore` to allow tracking.
+
+---
+
+## 2. Changes by Component
+
+### A. Testing & Fixes (`backend/tests/` & `backend/app/repo/`)
+- **`backend/tests/test_rag_logging.py`**:
+  - Injected `llm_provider=Mock()` in `test_empty_retrieval_and_empty_context_fallbacks_logged` (fallback 1 and fallback 2) and `test_chat_lifecycle_failure_during_context_building`.
+- **`backend/app/repo/message_repo.py`**:
+  - Added deterministic secondary ordering by role (`case((Message.role == 'user', 0), else_=1).asc()`) in `list_by_conversation` to prevent UUID random tie-breaker race conditions when user and assistant messages share identical transaction timestamps.
+
+### B. Containerization & Production Deployment (`/` & `backend/`)
+- **`Dockerfile` & `backend/Dockerfile`**:
+  - Multi-stage build (`builder` with virtualenv, `runner` with minimal runtime and `curl`).
+  - Non-root user `appuser` (UID 10001) owning `/app/uploads`.
+  - Exposes port 8000; runs `uvicorn app.main:app --host 0.0.0.0 --port 8000`.
+- **`.dockerignore` & `backend/.dockerignore`**:
+  - Excludes `.env*`, `.git`, `tests/`, `__pycache__`, `venv`, and documentation.
+- **`docker-compose.prod.yml`**:
+  - Defined `postgres`, `qdrant`, and `backend` services.
+  - Native healthchecks, restart policies, isolated internal network `rag_prod_network`, and persistent volumes.
+  - Chained dependencies (`condition: service_healthy`).
+  - Automated migration execution: `sh -c "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"`.
+- **`.env.prod.example`**:
+  - Added production environment configuration template.
+- **`.gitignore`**:
+  - Allowed tracking `!.env.prod.example`.
+
+---
+
+## 3. Verification Summary
+- **Test Suite Verification**:
+  - `python -m pytest backend/tests/test_rag_logging.py -q`: **17 passed, 1 warning**
+  - `python -m pytest backend/tests -q`: **236 passed, 1 deselected, 3 warnings** (0 failures, 100% pass)
+  - `python -m pip check`: **No broken requirements found.**
+- **Docker Production Verification**:
+  - Docker build: `docker build -t rag-notebook-backend:test .` completed successfully (exit code 0).
+  - Production Compose boot: `docker compose -f docker-compose.prod.yml up -d` started all 3 containers and achieved `healthy` status on all 3.
+  - Alembic migrations: automatically applied all 4 migrations (`fbd5241fddcd` -> `42629b50f6d4` -> `3d839de08adf` -> `8b2099a52ce8`).
+  - Health endpoint: `http://localhost:8001/api/v1/health` responded with `{"status": "ok"}` (HTTP 200).
+  - Security check: container runs as `appuser` (`uid=10001`, `gid=10001`).
+  - Database connectivity: verified querying tables (`alembic_version`, `sources`, `notebooks`, `users`, `notes`, `conversations`, `messages`).
+  - Qdrant connectivity: verified querying collection list over internal Docker DNS (`http://qdrant:6333`).
+  - Development Compose compatibility: verified `docker compose up -d` boots development `rag_notebook_postgres` and `rag_notebook_qdrant` on standard ports without conflict.
+
+

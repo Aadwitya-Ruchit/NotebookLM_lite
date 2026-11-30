@@ -1,0 +1,32 @@
+# Environment and secrets
+.env
+.env.*
+*.env
+
+# Python caches and bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Tests and development configs
+tests/
+pytest.ini
+requirements-dev.txt
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Uploads and temporary files
+uploads/
+*.tmp
+*.log
+
+# Documentation and markdown
+*.md
+*.txt

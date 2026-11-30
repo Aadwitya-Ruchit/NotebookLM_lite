@@ -1,0 +1,85 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: rag_notebook_postgres_prod
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-rag_prod_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-rag_notebook_prod}
+    volumes:
+      - postgres_prod_data:/var/lib/postgresql/data
+    networks:
+      - rag_prod_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: rag_notebook_qdrant_prod
+    restart: unless-stopped
+    volumes:
+      - qdrant_prod_data:/qdrant/storage
+    networks:
+      - rag_prod_network
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ': </dev/tcp/127.0.0.1/6333 || exit 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: rag-notebook-backend:prod
+    container_name: rag_notebook_backend_prod
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-rag_prod_user}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-rag_notebook_prod}
+      QDRANT_URL: http://qdrant:6333
+      QDRANT_COLLECTION: ${QDRANT_COLLECTION:-rag_notebook_chunks}
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY is required}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
+      BACKEND_CORS_ORIGINS: ${BACKEND_CORS_ORIGINS:-["http://localhost:3000"]}
+      LLM_PROVIDER: ${LLM_PROVIDER:-aicredits}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.aicredits.in/v1}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_TIMEOUT: ${LLM_TIMEOUT:-30.0}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-1000}
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-["127.0.0.1", "::1"]}
+    command: >
+      sh -c "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - backend_prod_uploads:/app/uploads
+    networks:
+      - rag_prod_network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s -f http://localhost:8000/api/v1/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+networks:
+  rag_prod_network:
+    driver: bridge
+
+volumes:
+  postgres_prod_data:
+  qdrant_prod_data:
+  backend_prod_uploads:

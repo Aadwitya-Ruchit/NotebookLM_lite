@@ -238,7 +238,7 @@ def test_empty_retrieval_and_empty_context_fallbacks_logged(caplog):
     # 1. Empty retrieval fallback
     retriever_empty = Mock()
     retriever_empty.retrieve.return_value = []
-    service = ChatService(retriever=retriever_empty)
+    service = ChatService(retriever=retriever_empty, llm_provider=Mock())
 
     with caplog.at_level(logging.INFO):
         res1 = service.answer(
@@ -265,6 +265,7 @@ def test_empty_retrieval_and_empty_context_fallbacks_logged(caplog):
     service2 = ChatService(
         retriever=retriever_has_chunks,
         context_builder=context_builder_empty,
+        llm_provider=Mock(),
     )
 
     with caplog.at_level(logging.INFO):
@@ -534,6 +535,7 @@ def test_chat_lifecycle_failure_during_context_building(caplog):
     service = ChatService(
         retriever=retriever_mock,
         context_builder=builder_mock,
+        llm_provider=Mock(),
     )
 
     with caplog.at_level(logging.INFO):

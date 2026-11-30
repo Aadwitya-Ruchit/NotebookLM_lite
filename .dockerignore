@@ -1,0 +1,45 @@
+# Version control
+.git
+.gitignore
+.gitattributes
+
+# Environment and secrets
+.env
+.env.*
+*.env
+
+# Python caches and bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Tests and development configs
+tests/
+backend/tests/
+pytest.ini
+backend/pytest.ini
+requirements-dev.txt
+backend/requirements-dev.txt
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Uploads and temporary files
+uploads/
+backend/uploads/
+*.tmp
+*.log
+
+# Frontend (not part of backend image)
+frontend/
+node_modules/
+
+# Documentation and markdown
+*.md
+*.txt

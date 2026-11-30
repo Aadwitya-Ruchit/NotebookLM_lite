@@ -26,6 +26,7 @@ build/
 .env
 .env.*
 !.env.example
+!.env.prod.example
 
 # =========================
 # Next.js / Vercel
