@@ -16,6 +16,7 @@ ENV PATH="/opt/venv/bin:$PATH"
 
 COPY backend/requirements.txt requirements.txt
 RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu && \
     pip install --no-cache-dir -r requirements.txt
 
 # Stage 2: Production runtime image

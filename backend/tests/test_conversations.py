@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from unittest.mock import Mock
 from uuid import UUID, uuid4
 
@@ -552,3 +553,54 @@ def test_message_role_validation(db):
             role="user",
             content="   ",
         )
+
+
+def test_list_by_conversation_role_tie_breaker_for_identical_timestamps(client, db):
+    from app.models.notebooks import Notebook
+
+    token = register_and_login(client, "tiebreak@example.com")
+    notebook_id = UUID(create_notebook(client, token))
+    user_id = db.scalar(select(Notebook.user_id).where(Notebook.id == notebook_id))
+
+    conv = ConversationRepository.create(
+        db=db,
+        notebook_id=notebook_id,
+        user_id=user_id,
+        title="Tie-breaker test",
+    )
+
+    same_ts = datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
+    # User UUID intentionally sorts after assistant UUID to prove role tie-breaker wins.
+    assistant_msg = Message(
+        id=UUID("00000000-0000-0000-0000-000000000001"),
+        conversation_id=conv.id,
+        role="assistant",
+        content="Assistant reply",
+        citations=[],
+        created_at=same_ts,
+    )
+    user_msg = Message(
+        id=UUID("ffffffff-ffff-ffff-ffff-ffffffffffff"),
+        conversation_id=conv.id,
+        role="user",
+        content="User question",
+        citations=[],
+        created_at=same_ts,
+    )
+    db.add_all([assistant_msg, user_msg])
+    db.commit()
+
+    unbounded = MessageRepository.list_by_conversation(
+        db=db, conversation_id=conv.id, user_id=user_id
+    )
+    assert [m.role for m in unbounded] == ["user", "assistant"]
+
+    bounded_two = MessageRepository.list_by_conversation(
+        db=db, conversation_id=conv.id, user_id=user_id, limit=2
+    )
+    assert [m.role for m in bounded_two] == ["user", "assistant"]
+
+    bounded_one = MessageRepository.list_by_conversation(
+        db=db, conversation_id=conv.id, user_id=user_id, limit=1
+    )
+    assert [m.role for m in bounded_one] == ["assistant"]

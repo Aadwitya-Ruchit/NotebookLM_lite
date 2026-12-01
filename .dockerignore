@@ -43,3 +43,4 @@ node_modules/
 # Documentation and markdown
 *.md
 *.txt
+!backend/requirements.txt

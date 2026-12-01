@@ -30,3 +30,4 @@ uploads/
 # Documentation and markdown
 *.md
 *.txt
+!requirements.txt

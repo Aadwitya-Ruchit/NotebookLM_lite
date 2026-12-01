@@ -1,3 +1,5 @@
+name: rag_notebook_prod
+
 services:
   postgres:
     image: postgres:16
@@ -81,5 +83,8 @@ networks:
 
 volumes:
   postgres_prod_data:
+    name: rag_notebook_postgres_prod_data
   qdrant_prod_data:
+    name: rag_notebook_qdrant_prod_data
   backend_prod_uploads:
+    name: rag_notebook_backend_prod_uploads
