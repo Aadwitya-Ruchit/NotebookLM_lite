@@ -1,6 +1,7 @@
 """Build token-budgeted context from retrieved notebook chunks."""
 
 import logging
+import re
 import time
 from typing import Any
 
@@ -24,6 +25,13 @@ class ContextBuilder:
         """Approximate token count; actual counts depend on the LLM tokenizer."""
         return max(1, (len(text) + 3) // 4)
 
+    @staticmethod
+    def _sanitize_header_value(value: Any) -> str:
+        """Flatten newlines, control chars, and brackets so metadata cannot forge headers."""
+        text = str(value)
+        text = re.sub(r"[\r\n\t\[\]\x00-\x1f\x7f]+", " ", text)
+        return " ".join(text.split()) or "Unknown"
+
     def build_context(
         self,
         chunks: list[dict],
@@ -46,16 +54,17 @@ class ContextBuilder:
             content_type = metadata.get("content_type", "source")
 
             if content_type == "note":
-                title = metadata.get("title", "Untitled note")
-                note_id = metadata.get("note_id", "Unknown")
+                title = self._sanitize_header_value(metadata.get("title", "Untitled note"))
+                note_id = self._sanitize_header_value(metadata.get("note_id", "Unknown"))
                 header = f"[Note: {title} | Note ID: {note_id}]"
             else:
-                page = metadata.get("page", "Unknown")
-                source_id = metadata.get("source_id", "Unknown")
+                page = self._sanitize_header_value(metadata.get("page", "Unknown"))
+                source_id = self._sanitize_header_value(metadata.get("source_id", "Unknown"))
                 filename = metadata.get("filename")
 
                 if filename:
-                    header = f"[Source: {filename} | Page: {page}]"
+                    safe_filename = self._sanitize_header_value(filename)
+                    header = f"[Source: {safe_filename} | Page: {page}]"
                 else:
                     header = f"[Source ID: {source_id} | Page: {page}]"
 

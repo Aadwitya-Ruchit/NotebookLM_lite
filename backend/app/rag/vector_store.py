@@ -23,7 +23,8 @@ class VectorStore:
         self.vector_size = vector_size
         qdrant_url = url or getattr(settings, "QDRANT_URL", "http://localhost:6333")
         self.url = qdrant_url
-        self.client = QdrantClient(url=qdrant_url)
+        qdrant_timeout = getattr(settings, "QDRANT_TIMEOUT", 10)
+        self.client = QdrantClient(url=qdrant_url, timeout=qdrant_timeout)
 
     def ensure_collection(self) -> None:
         """Create the collection and ensure required payload indexes exist."""

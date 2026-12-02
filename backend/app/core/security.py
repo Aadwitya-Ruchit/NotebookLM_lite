@@ -25,6 +25,14 @@ def get_password_hash(password: str) -> str:
     return pwd_context.hash(password)
 
 
+def _get_secret_key() -> str:
+    """Return the configured JWT signing key, failing closed if missing."""
+    secret = (settings.SECRET_KEY or "").strip()
+    if not secret:
+        raise RuntimeError("SECRET_KEY must be configured and non-empty.")
+    return secret
+
+
 def create_access_token(
     subject: str,
     expires_delta: timedelta = timedelta(minutes=30)
@@ -39,15 +47,16 @@ def create_access_token(
 
     return jwt.encode(
         payload,
-        settings.SECRET_KEY,
+        _get_secret_key(),
         algorithm=ALGORITHM
     )
 
 def decode_access_token(token: str) -> str:
+    secret = _get_secret_key()
     try:
         payload = jwt.decode(
             token,
-            settings.SECRET_KEY,
+            secret,
             algorithms=[ALGORITHM]
         )
 

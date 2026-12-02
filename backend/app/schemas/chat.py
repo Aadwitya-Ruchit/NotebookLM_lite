@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field, field_validator
 
 
 class ChatRequest(BaseModel):
-    message: str = Field(min_length=1)
+    message: str = Field(min_length=1, max_length=10_000)
     conversation_id: UUID | None = None
 
     @field_validator("message", mode="before")

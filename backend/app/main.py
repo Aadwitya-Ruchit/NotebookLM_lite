@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.api import api_router
 from app.core.config import settings
 from app.core.correlation import CorrelationIdMiddleware
-from app.core.rate_limit import RateLimitMiddleware
+from app.core.rate_limit import RateLimitMiddleware, RequestBodySizeLimitMiddleware
 from app.core.logger import setup_logging
 from app.core.exceptions import global_exception_handler
 
@@ -36,6 +36,7 @@ app.add_middleware(
     expose_headers=["X-Request-ID", "Retry-After"],
 )
 app.add_middleware(RateLimitMiddleware)
+app.add_middleware(RequestBodySizeLimitMiddleware)
 app.add_middleware(CorrelationIdMiddleware)
 
 

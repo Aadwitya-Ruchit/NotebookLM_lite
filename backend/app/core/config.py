@@ -34,6 +34,14 @@ class Settings(BaseSettings):
     RATE_LIMIT_CHAT: str = "20/minute"
     TRUSTED_PROXIES: list[str] = ["127.0.0.1", "::1"]
 
+    # Security and resource bounds
+    MAX_PDF_PAGES: int = 200
+    MAX_EXTRACTED_TEXT_CHARS: int = 2_000_000
+    PDF_PROCESSING_TIMEOUT_SECONDS: float = 30.0
+    MAX_CONCURRENT_INGESTIONS: int = 2
+    QDRANT_TIMEOUT: int = 10
+    MAX_JSON_BODY_BYTES: int = 1_048_576
+
     model_config = SettingsConfigDict(
         env_file=".env",
         case_sensitive=True,

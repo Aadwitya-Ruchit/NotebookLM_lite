@@ -7,12 +7,12 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class NotebookCreate(BaseModel):
     title: str = Field(min_length=1, max_length=255)
-    description: str | None = None
+    description: str | None = Field(default=None, max_length=5000)
 
 
 class NotebookUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=255)
-    description: str | None = None
+    description: str | None = Field(default=None, max_length=5000)
 
 
 class NotebookResponse(BaseModel):

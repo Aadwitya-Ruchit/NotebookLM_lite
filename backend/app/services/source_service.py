@@ -17,20 +17,46 @@ from app.core.config import settings
 UPLOAD_DIR = Path("uploads")
 MAX_FILE_SIZE = 10 * 1024 * 1024
 ALLOWED_CONTENT_TYPE = "application/pdf"
+MAX_FILENAME_LENGTH = 255
 
 
-def validate_pdf(file: UploadFile) -> None:
-    if not file.filename or Path(file.filename).suffix.lower() != ".pdf":
+def _sanitize_upload_filename(raw_filename: str | None) -> str:
+    """Validate and normalize an uploaded PDF filename without path components."""
+    if (
+        not raw_filename
+        or "\x00" in raw_filename
+        or "%00" in raw_filename
+        or any(ord(c) < 32 or ord(c) == 127 for c in raw_filename)
+    ):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Only PDF files are allowed",
         )
+
+    normalized = Path(raw_filename.replace("\\", "/")).name.strip()
+    if not normalized or Path(normalized).suffix.lower() != ".pdf" or not Path(normalized).stem:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only PDF files are allowed",
+        )
+
+    if len(normalized) > MAX_FILENAME_LENGTH:
+        stem = Path(normalized).stem[: MAX_FILENAME_LENGTH - 4]
+        normalized = f"{stem}.pdf"
+
+    return normalized
+
+
+def validate_pdf(file: UploadFile) -> str:
+    safe_name = _sanitize_upload_filename(file.filename)
 
     if file.content_type != ALLOWED_CONTENT_TYPE:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="File must have application/pdf content type",
         )
+
+    return safe_name
 
 
 def upload_source(
@@ -50,7 +76,7 @@ def upload_source(
             detail="Notebook not found",
         )
 
-    validate_pdf(file)
+    safe_display_filename = validate_pdf(file)
 
     file_bytes = file.file.read(MAX_FILE_SIZE + 1)
 
@@ -82,7 +108,7 @@ def upload_source(
         id=source_id,
         notebook_id=notebook.id,
         user_id=user_id,
-        filename=Path(file.filename).name,
+        filename=safe_display_filename,
         file_path=str(file_path),
         file_size=len(file_bytes),
         file_type="pdf",

@@ -6,12 +6,12 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class NoteCreate(BaseModel):
     title: str = Field(min_length=1, max_length=255)
-    content: str = Field(min_length=1)
+    content: str = Field(min_length=1, max_length=200_000)
 
 
 class NoteUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=255)
-    content: str | None = Field(default=None, min_length=1)
+    content: str | None = Field(default=None, min_length=1, max_length=200_000)
 
 
 class NoteResponse(BaseModel):

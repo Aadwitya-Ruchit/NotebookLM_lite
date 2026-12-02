@@ -329,3 +329,96 @@ class RateLimitMiddleware:
             return
 
         await self.app(scope, receive, send)
+
+
+class RequestBodySizeLimitMiddleware:
+    """Reject oversized non-upload request bodies cleanly before JSON parsing."""
+
+    def __init__(self, app: ASGIApp, max_bytes: int | None = None) -> None:
+        self.app = app
+        self.max_bytes = max_bytes
+
+    @staticmethod
+    async def _send_413(scope: Scope, send: Send, max_bytes: int) -> None:
+        req_id = (
+            scope.get("state", {}).get("request_id")
+            or get_request_id()
+            or str(uuid.uuid4())
+        )
+        error_body = json.dumps(
+            {
+                "detail": f"Request body exceeds maximum allowed size ({max_bytes} bytes).",
+                "status_code": 413,
+                "request_id": req_id,
+            }
+        ).encode("utf-8")
+        await send(
+            {
+                "type": "http.response.start",
+                "status": 413,
+                "headers": [
+                    (b"content-type", b"application/json"),
+                    (b"content-length", str(len(error_body)).encode("ascii")),
+                    (b"x-request-id", req_id.encode("ascii")),
+                ],
+            }
+        )
+        await send({"type": "http.response.body", "body": error_body})
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        method = scope.get("method", "").upper()
+        path = scope.get("path", "")
+        if method not in {"POST", "PUT", "PATCH"} or (
+            method == "POST" and SOURCES_UPLOAD_REGEX.match(path)
+        ):
+            await self.app(scope, receive, send)
+            return
+
+        max_bytes = (
+            self.max_bytes
+            if self.max_bytes is not None
+            else getattr(settings, "MAX_JSON_BODY_BYTES", 1_048_576)
+        )
+        if max_bytes <= 0:
+            await self.app(scope, receive, send)
+            return
+
+        headers = Headers(scope=scope)
+        content_length = headers.get("content-length")
+        if content_length is not None:
+            try:
+                if int(content_length) > max_bytes:
+                    await self._send_413(scope, send, max_bytes)
+                    return
+            except ValueError:
+                pass
+
+        chunks: list[Message] = []
+        total_bytes = 0
+        while True:
+            message = await receive()
+            if message.get("type") != "http.request":
+                chunks.append(message)
+                break
+            body = message.get("body", b"")
+            total_bytes += len(body)
+            if total_bytes > max_bytes:
+                await self._send_413(scope, send, max_bytes)
+                return
+            chunks.append(message)
+            if not message.get("more_body", False):
+                break
+
+        chunk_iter = iter(chunks)
+
+        async def replay_receive() -> Message:
+            try:
+                return next(chunk_iter)
+            except StopIteration:
+                return {"type": "http.disconnect"}
+
+        await self.app(scope, replay_receive, send)

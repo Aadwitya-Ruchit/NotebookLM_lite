@@ -66,6 +66,14 @@ class IngestionService:
                 detail="Source file not found",
             )
 
+        if source.status == "PROCESSING":
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Source ingestion is already in progress",
+            )
+
+        previous_status = source.status
+
         try:
             source.status = "PROCESSING"
             source.error_message = None
@@ -103,6 +111,13 @@ class IngestionService:
             ]
 
             self.vector_store.ensure_collection()
+
+            if previous_status in {"COMPLETED", "FAILED"}:
+                self.vector_store.delete_source_chunks(
+                    user_id=source.user_id,
+                    notebook_id=source.notebook_id,
+                    source_id=source.id,
+                )
 
             self.vector_store.upsert_chunks(
                 vectors=vectors,
