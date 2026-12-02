@@ -85,6 +85,9 @@ Thumbs.db
 !/README.md
 !/changes.md
 !/backend/reports/*.md
+!/docs/
+!/docs/*.md
+docs/INTERVIEW_GUIDE.md
 DAY_15_REMAINING_WORK_LOG.md
 phases-of-project (2).txt
 plan-left.md
