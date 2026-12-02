@@ -241,10 +241,14 @@ def log_event(
 
 
 def setup_logging():
-    logging.basicConfig(level=logging.INFO)
+    from app.core.config import settings
+
+    log_level = getattr(logging, settings.LOG_LEVEL.upper(), logging.INFO)
+    logging.basicConfig(level=log_level)
     json_formatter = JSONFormatter()
     correlation_filter = RequestIdFilter()
     root_logger = logging.getLogger()
+    root_logger.setLevel(log_level)
     root_logger.addFilter(correlation_filter)
     for handler in root_logger.handlers:
         handler.setFormatter(json_formatter)

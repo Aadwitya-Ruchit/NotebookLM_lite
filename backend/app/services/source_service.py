@@ -14,7 +14,7 @@ from app.repo.source_repo import (
 from app.rag.vector_store import VectorStore
 from app.core.config import settings
 
-UPLOAD_DIR = Path("uploads")
+UPLOAD_DIR = Path(settings.UPLOAD_DIR)
 MAX_FILE_SIZE = 10 * 1024 * 1024
 ALLOWED_CONTENT_TYPE = "application/pdf"
 MAX_FILENAME_LENGTH = 255

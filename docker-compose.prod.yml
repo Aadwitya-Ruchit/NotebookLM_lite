@@ -1,10 +1,51 @@
 name: rag_notebook_prod
 
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-backend-env: &backend-env
+  ENVIRONMENT: ${ENVIRONMENT:-production}
+  DEBUG: ${DEBUG:-false}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  DATABASE_URL: postgresql://${POSTGRES_USER:-rag_prod_user}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-rag_notebook_prod}
+  QDRANT_URL: ${QDRANT_URL:-http://qdrant:6333}
+  QDRANT_API_KEY: ${QDRANT_API_KEY:-}
+  QDRANT_COLLECTION: ${QDRANT_COLLECTION:-rag_notebook_prod_chunks}
+  QDRANT_TIMEOUT: ${QDRANT_TIMEOUT:-10}
+  SECRET_KEY: ${SECRET_KEY:?SECRET_KEY is required}
+  ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
+  BACKEND_CORS_ORIGINS: ${BACKEND_CORS_ORIGINS:?BACKEND_CORS_ORIGINS is required}
+  ALLOW_INSECURE_CORS_LOCALHOST: ${ALLOW_INSECURE_CORS_LOCALHOST:-false}
+  UPLOAD_DIR: ${UPLOAD_DIR:-/app/uploads}
+  RETRIEVAL_SCORE_THRESHOLD: ${RETRIEVAL_SCORE_THRESHOLD:-0.30}
+  LLM_PROVIDER: ${LLM_PROVIDER:-aicredits}
+  LLM_API_KEY: ${LLM_API_KEY:-}
+  LLM_BASE_URL: ${LLM_BASE_URL:-https://api.aicredits.in/v1}
+  LLM_MODEL: ${LLM_MODEL:-}
+  LLM_TIMEOUT: ${LLM_TIMEOUT:-30.0}
+  LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-1000}
+  RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+  TRUSTED_PROXIES: ${TRUSTED_PROXIES:-["127.0.0.1", "::1"]}
+  MAX_PDF_PAGES: ${MAX_PDF_PAGES:-200}
+  MAX_EXTRACTED_TEXT_CHARS: ${MAX_EXTRACTED_TEXT_CHARS:-2000000}
+  PDF_PROCESSING_TIMEOUT_SECONDS: ${PDF_PROCESSING_TIMEOUT_SECONDS:-30.0}
+  MAX_CONCURRENT_INGESTIONS: ${MAX_CONCURRENT_INGESTIONS:-2}
+  MAX_JSON_BODY_BYTES: ${MAX_JSON_BODY_BYTES:-1048576}
+
 services:
   postgres:
     image: postgres:16
     container_name: rag_notebook_postgres_prod
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cpus: 1.0
+    mem_limit: 512m
+    pids_limit: 128
+    logging: *default-logging
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-rag_prod_user}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
@@ -21,9 +62,15 @@ services:
       start_period: 10s
 
   qdrant:
-    image: qdrant/qdrant:latest
+    image: qdrant/qdrant:v1.18.2
     container_name: rag_notebook_qdrant_prod
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cpus: 1.0
+    mem_limit: 1g
+    pids_limit: 128
+    logging: *default-logging
     volumes:
       - qdrant_prod_data:/qdrant/storage
     networks:
@@ -35,6 +82,27 @@ services:
       retries: 5
       start_period: 10s
 
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: rag-notebook-backend:prod
+    container_name: rag_notebook_migrate_prod
+    restart: "no"
+    security_opt:
+      - no-new-privileges:true
+    cpus: 0.5
+    mem_limit: 512m
+    pids_limit: 64
+    logging: *default-logging
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment: *backend-env
+    command: ["alembic", "upgrade", "head"]
+    networks:
+      - rag_prod_network
+
   backend:
     build:
       context: .
@@ -42,36 +110,29 @@ services:
     image: rag-notebook-backend:prod
     container_name: rag_notebook_backend_prod
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cpus: 2.0
+    mem_limit: 2g
+    pids_limit: 128
+    logging: *default-logging
     depends_on:
       postgres:
         condition: service_healthy
       qdrant:
         condition: service_healthy
-    environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-rag_prod_user}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-rag_notebook_prod}
-      QDRANT_URL: http://qdrant:6333
-      QDRANT_COLLECTION: ${QDRANT_COLLECTION:-rag_notebook_chunks}
-      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY is required}
-      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
-      BACKEND_CORS_ORIGINS: ${BACKEND_CORS_ORIGINS:-["http://localhost:3000"]}
-      LLM_PROVIDER: ${LLM_PROVIDER:-aicredits}
-      LLM_API_KEY: ${LLM_API_KEY:-}
-      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.aicredits.in/v1}
-      LLM_MODEL: ${LLM_MODEL:-}
-      LLM_TIMEOUT: ${LLM_TIMEOUT:-30.0}
-      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-1000}
-      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
-      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-["127.0.0.1", "::1"]}
-    command: >
-      sh -c "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"
+      migrate:
+        condition: service_completed_successfully
+    environment: *backend-env
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
     ports:
-      - "${BACKEND_PORT:-8000}:8000"
+      - "${BACKEND_BIND_HOST:-127.0.0.1}:${BACKEND_PORT:-8000}:8000"
     volumes:
       - backend_prod_uploads:/app/uploads
     networks:
       - rag_prod_network
     healthcheck:
-      test: ["CMD-SHELL", "curl -s -f http://localhost:8000/api/v1/health || exit 1"]
+      test: ["CMD-SHELL", "curl -s -f http://localhost:8000/api/v1/health/ready || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 5

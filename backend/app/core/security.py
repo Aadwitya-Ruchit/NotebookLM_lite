@@ -1,7 +1,8 @@
 from datetime import datetime, timedelta, timezone
 
+import jwt
+from jwt import PyJWTError
 from passlib.context import CryptContext
-from jose import jwt, JWTError
 
 from app.core.config import settings
 
@@ -67,5 +68,5 @@ def decode_access_token(token: str) -> str:
 
         return subject
 
-    except JWTError:
+    except PyJWTError:
         raise ValueError("Invalid or expired token")

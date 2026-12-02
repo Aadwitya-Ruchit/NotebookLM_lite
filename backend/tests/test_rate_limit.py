@@ -244,7 +244,7 @@ def test_rate_limiting_disabled_via_settings(monkeypatch):
 
 def test_extract_client_key_jwt_security():
     """Verify authenticated rate limit keys strictly verify signatures and UUID subjects."""
-    from jose import jwt
+    import jwt
     from datetime import datetime, timezone, timedelta
     from app.core.security import ALGORITHM
 
