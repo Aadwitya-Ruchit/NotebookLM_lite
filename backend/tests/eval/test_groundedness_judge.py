@@ -200,6 +200,77 @@ def test_mocked_groundedness_evaluation_and_json_export(
     assert "Not executed (opt-in only" in summary_without_judge
 
 
+def test_groundedness_records_partial_failures_without_inventing_scores(
+    eval_corpus_env: EvalEnvironment,
+):
+    """Per-question failures are recorded in failures/records without fabricating scores."""
+    from tests.eval.evaluate_groundedness import build_markdown_evaluation_report
+
+    mock_provider = Mock()
+    mock_provider.model = "mock-judge-v1"
+    call_idx = {"n": 0}
+
+    def flaky_generate(*, system_prompt: str, **_kwargs) -> str:
+        call_idx["n"] += 1
+        # Fail on the second question's chat generation (call 5 after 4 calls for q01)
+        if call_idx["n"] == 5:
+            raise LLMTimeoutError("Simulated timeout on q02")
+        if "FAITHFULNESS" in system_prompt:
+            return '{"score": 0.9, "explanation": "Grounded."}'
+        if "ANSWER RELEVANCE" in system_prompt:
+            return '{"score": 0.8, "explanation": "Relevant."}'
+        if "CONTEXT PRECISION" in system_prompt:
+            return '{"score": 0.7, "explanation": "Precise."}'
+        return "Default MemTable threshold is 128 MB."
+
+    mock_provider.generate.side_effect = flaky_generate
+
+    results = evaluate_groundedness(
+        eval_corpus_env,
+        llm_provider=mock_provider,
+        run_judge=True,
+        limit=2,
+    )
+
+    assert results["attempted_count"] == 2
+    assert results["evaluated_count"] == 1
+    assert results["failed_count"] == 1
+    assert len(results["failures"]) == 1
+    assert results["failures"][0]["error_type"] == "LLMTimeoutError"
+    assert results["averages"]["faithfulness"] == 0.9
+
+    md = build_markdown_evaluation_report(
+        {
+            "generated_at": "2026-12-02T00:00:00+00:00",
+            "dataset": {
+                "version": "1.0",
+                "total_questions": 2,
+                "answerable_count": 2,
+                "unanswerable_count": 0,
+            },
+            "configuration": {
+                "k_values": [3, 5],
+                "judge_top_k": 5,
+                "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+                "vector_size": 384,
+                "chunk_size": 800,
+                "chunk_overlap": 150,
+                "context_max_tokens": 2500,
+                "max_history_messages": 6,
+            },
+            "retrieval": {
+                "overall_metrics": {3: {}, 5: {}},
+                "unanswerable_stats": {"total": 0, "zero_chunks": 0, "with_chunks": 0},
+            },
+            "citations": {"passed": 2, "total": 2, "inline_supported": False},
+            "abstention": {"fallback_verified": True},
+            "groundedness": results,
+        }
+    )
+    assert "Judge Failures" in md
+    assert "LLMTimeoutError" in md
+
+
 @pytest.mark.eval_judge
 def test_live_opt_in_llm_judge_evaluation(eval_corpus_env: EvalEnvironment):
     """Opt-in live LLM judge run; excluded from normal pytest via pytest.ini."""

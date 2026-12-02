@@ -11,6 +11,7 @@ from app.rag.embedding_service import EmbeddingService, get_embedding_service
 from app.rag.vector_store import VectorStore
 
 logger = logging.getLogger(__name__)
+_UNSET = object()
 
 
 class Retriever:
@@ -20,10 +21,16 @@ class Retriever:
         self,
         embedding_service: EmbeddingService | None = None,
         vector_store: VectorStore | None = None,
+        score_threshold: float | None = _UNSET,
     ) -> None:
         self.embedding_service = embedding_service or get_embedding_service()
         # shortcut: per-request VectorStore client, upgrade to pooled client if connection overhead matters
         self.vector_store = vector_store or VectorStore(url=settings.QDRANT_URL)
+        self.default_score_threshold = (
+            getattr(settings, "RETRIEVAL_SCORE_THRESHOLD", None)
+            if score_threshold is _UNSET
+            else score_threshold
+        )
 
     def retrieve(
         self,
@@ -31,6 +38,7 @@ class Retriever:
         user_id: UUID,
         notebook_id: UUID,
         top_k: int = 5,
+        score_threshold: float | None = _UNSET,
     ) -> list[dict]:
         """Return relevant chunks scoped to one user and notebook."""
         if not query or not query.strip():
@@ -79,12 +87,18 @@ class Retriever:
             raise
 
         # 2. Vector Search
+        resolved_threshold = (
+            self.default_score_threshold
+            if score_threshold is _UNSET
+            else score_threshold
+        )
         log_event(
             logger,
             event="vector_search",
             status="started",
             notebook_id=nb_id_str,
             top_k=top_k,
+            score_threshold=resolved_threshold,
         )
         t_search_start = time.perf_counter()
         try:
@@ -93,6 +107,7 @@ class Retriever:
                 user_id=user_id,
                 notebook_id=notebook_id,
                 limit=top_k,
+                score_threshold=resolved_threshold,
             )
             search_duration_ms = round((time.perf_counter() - t_search_start) * 1000, 2)
         except Exception as exc:

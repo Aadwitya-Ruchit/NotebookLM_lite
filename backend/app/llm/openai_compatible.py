@@ -92,7 +92,9 @@ class OpenAICompatibleProvider(BaseLLMProvider):
 
         except APITimeoutError as exc:
             duration_ms = round((time.perf_counter() - t0) * 1000, 2)
-            metrics_collector.record_llm_generation(duration_ms, success=False)
+            metrics_collector.record_llm_generation(
+                duration_ms, success=False, error_type="LLMTimeoutError"
+            )
             log_event(
                 logger,
                 event="llm_generation",
@@ -109,7 +111,9 @@ class OpenAICompatibleProvider(BaseLLMProvider):
 
         except RateLimitError as exc:
             duration_ms = round((time.perf_counter() - t0) * 1000, 2)
-            metrics_collector.record_llm_generation(duration_ms, success=False)
+            metrics_collector.record_llm_generation(
+                duration_ms, success=False, error_type="LLMRateLimitError"
+            )
             log_event(
                 logger,
                 event="llm_generation",
@@ -126,7 +130,10 @@ class OpenAICompatibleProvider(BaseLLMProvider):
 
         except Exception as exc:
             duration_ms = round((time.perf_counter() - t0) * 1000, 2)
-            metrics_collector.record_llm_generation(duration_ms, success=False)
+            err_name = type(exc).__name__
+            metrics_collector.record_llm_generation(
+                duration_ms, success=False, error_type=err_name
+            )
             log_event(
                 logger,
                 event="llm_generation",
@@ -135,7 +142,7 @@ class OpenAICompatibleProvider(BaseLLMProvider):
                 duration_ms=duration_ms,
                 provider=self.provider_name,
                 model=self.model,
-                error=type(exc).__name__,
+                error=err_name,
             )
             raise
 
@@ -158,7 +165,7 @@ class OpenAICompatibleProvider(BaseLLMProvider):
 
         if not content or not content.strip():
             metrics_collector.record_llm_generation(
-                duration_ms, success=False, usage=usage_data
+                duration_ms, success=False, usage=usage_data, error_type="EmptyResponse"
             )
             log_event(
                 logger,

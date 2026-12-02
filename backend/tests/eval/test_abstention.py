@@ -145,3 +145,35 @@ def test_unanswerable_question_with_irrelevant_retrieved_chunks_behavior(
     validation = validate_citations(result["sources"], retrieved_chunks)
     assert validation["is_valid"] is True
     assert validation["invalid_count"] == 0
+
+
+def test_calibrated_threshold_retrieves_relevant_and_abstains_off_topic(
+    eval_corpus_env: EvalEnvironment,
+):
+    """Calibrated 0.30 noise floor keeps answerable queries and filters off-topic noise."""
+    # Relevant query passes 0.30 threshold
+    relevant_chunks = eval_corpus_env.retriever.retrieve(
+        query="What is the default MemTable size threshold in NebulaDB?",
+        user_id=eval_corpus_env.user_id,
+        notebook_id=eval_corpus_env.notebook_id,
+        top_k=5,
+    )
+    assert len(relevant_chunks) >= 1
+    assert all(c["score"] >= 0.30 for c in relevant_chunks)
+
+    # Completely off-topic query falls below 0.30 -> empty retrieval -> deterministic abstention
+    llm_provider = Mock()
+    service = ChatService(
+        retriever=eval_corpus_env.retriever,
+        context_builder=ContextBuilder(),
+        llm_provider=llm_provider,
+    )
+    off_topic_result = service.answer(
+        question="What is a classic recipe for chocolate chip cookies with brown butter?",
+        user_id=eval_corpus_env.user_id,
+        notebook_id=eval_corpus_env.notebook_id,
+        top_k=5,
+    )
+    assert off_topic_result["sources"] == []
+    assert "couldn't find relevant information" in off_topic_result["answer"]
+    llm_provider.generate.assert_not_called()

@@ -29,12 +29,16 @@ def test_metrics_collector_empty_state():
     ]:
         assert summary["latency_ms"][stage]["count"] == 0
         assert summary["latency_ms"][stage]["avg_ms"] is None
+        assert summary["latency_ms"][stage]["p50_ms"] is None
         assert summary["latency_ms"][stage]["p95_ms"] is None
 
-    # Citation validation is explicitly reported as unavailable
-    assert summary["latency_ms"]["citation_validation"]["status"] == "unavailable"
-    assert "detail" in summary["latency_ms"]["citation_validation"]
-    assert summary["rag_quality"]["citation_validation"]["status"] == "unavailable"
+    # Citation validation starts empty with status='available'
+    assert summary["latency_ms"]["citation_validation"]["count"] == 0
+    assert summary["latency_ms"]["citation_validation"]["avg_ms"] is None
+    assert summary["latency_ms"]["citation_validation"]["p50_ms"] is None
+    assert summary["rag_quality"]["citation_validation"]["status"] == "available"
+    assert summary["rag_quality"]["citation_validation"]["total_validated"] == 0
+    assert summary["rag_quality"]["citation_validation"]["failure_count"] == 0
 
     # Quality indicators start at 0
     assert summary["rag_quality"]["total_chat_requests"] == 0
@@ -57,6 +61,7 @@ def test_metrics_collector_latency_percentiles():
     assert chat_lat["min_ms"] == 1.0
     assert chat_lat["max_ms"] == 100.0
     assert chat_lat["avg_ms"] == 50.5
+    assert chat_lat["p50_ms"] == 50.5
     assert chat_lat["p95_ms"] == 95.0
 
 
@@ -273,5 +278,88 @@ def test_get_metrics_endpoint_authorized_admin(client):
     assert "llm_usage" in data
     assert data["latency_ms"]["chat_total"]["count"] == 1
     assert data["latency_ms"]["chat_total"]["avg_ms"] == 42.5
-    assert data["latency_ms"]["citation_validation"]["status"] == "unavailable"
+    assert data["latency_ms"]["chat_total"]["p50_ms"] == 42.5
+    assert data["rag_quality"]["citation_validation"]["status"] == "available"
     assert data["rag_quality"]["total_chat_requests"] == 1
+
+
+def test_metrics_collector_citation_validation_tracking():
+    collector = MetricsCollector()
+    collector.record_citation_validation(1.2, is_valid=True)
+    collector.record_citation_validation(2.4, is_valid=False, failure_reasons=["page_mismatch", "unsupported_claim"])
+
+    summary = collector.get_summary()
+    cit_lat = summary["latency_ms"]["citation_validation"]
+    cit_qual = summary["rag_quality"]["citation_validation"]
+
+    assert cit_lat["count"] == 2
+    assert cit_lat["avg_ms"] == 1.8
+    assert cit_lat["p50_ms"] == 1.8
+    assert cit_qual["status"] == "available"
+    assert cit_qual["total_validated"] == 2
+    assert cit_qual["passed_count"] == 1
+    assert cit_qual["failure_count"] == 1
+    assert cit_qual["failure_rate"] == 0.5
+    assert cit_qual["failure_reasons"] == {"page_mismatch": 1, "unsupported_claim": 1}
+
+
+def test_metrics_p50_odd_count_and_llm_error_categories():
+    collector = MetricsCollector()
+    for val in (10.0, 50.0, 20.0):
+        collector.record_chat(val, success=True)
+
+    collector.record_llm_generation(120.0, success=False, error_type="LLMTimeoutError")
+    collector.record_llm_generation(80.0, success=False, error_type="LLMTimeoutError")
+    collector.record_llm_generation(40.0, success=False, error_type="LLMRateLimitError")
+
+    summary = collector.get_summary()
+    assert summary["latency_ms"]["chat_total"]["p50_ms"] == 20.0
+    assert summary["llm_usage"]["failed_llm_requests"] == 3
+    assert summary["llm_usage"]["error_categories"] == {
+        "LLMTimeoutError": 2,
+        "LLMRateLimitError": 1,
+    }
+
+
+def test_benchmark_markdown_report_generation():
+    from scripts.benchmark_rag import build_markdown_performance_report
+
+    sample_report = {
+        "generated_at": "2026-12-02T00:00:00+00:00",
+        "configuration": {
+            "requests": 5,
+            "concurrencies": [1],
+            "llm_mode": "mock_stub",
+            "llm_provider": "stub",
+            "llm_model": "stub-deterministic-v1",
+            "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+            "vector_size": 384,
+            "rate_limit_enabled": False,
+        },
+        "scenarios": [
+            {
+                "requests": 5,
+                "concurrency": 1,
+                "wall_duration_s": 0.5,
+                "throughput_rps": 10.0,
+                "error_count": 0,
+                "error_rate": 0.0,
+                "client_latency_ms": {
+                    "count": 5,
+                    "avg_ms": 100.0,
+                    "p50_ms": 98.0,
+                    "p95_ms": 115.0,
+                    "min_ms": 90.0,
+                    "max_ms": 115.0,
+                },
+                "server_metrics": MetricsCollector().get_summary(),
+            }
+        ],
+        "limitations": ["Mock stub LLM used."],
+    }
+
+    md = build_markdown_performance_report(sample_report)
+    assert "# RAG Pipeline Performance Benchmark Report" in md
+    assert "mock_stub" in md
+    assert "| 1 | 5 | 0.500 | 10.00 | 0 | 0.00% | 100.0 | 98.0 | 115.0 |" in md
+    assert "Mock stub LLM used." in md

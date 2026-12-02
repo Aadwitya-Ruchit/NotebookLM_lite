@@ -120,3 +120,12 @@ def test_retriever_default_uses_settings_qdrant_url(monkeypatch):
 
     retriever = Retriever()
     assert retriever.vector_store.url == custom_url
+
+
+def test_retriever_forwards_configured_and_override_score_threshold():
+    retriever, _, vector_store = make_retriever()
+    retriever.retrieve("Question", uuid4(), uuid4(), top_k=5)
+    assert vector_store.search_args["score_threshold"] == 0.30
+
+    retriever.retrieve("Question", uuid4(), uuid4(), top_k=5, score_threshold=None)
+    assert vector_store.search_args["score_threshold"] is None

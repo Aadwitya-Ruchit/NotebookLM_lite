@@ -1,0 +1,257 @@
+"""Deterministic runtime inline citation validation against retrieved chunks."""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+# Matches strict citation markers instructed in ChatService SYSTEM_PROMPT.
+_STRICT_MARKER_RE = re.compile(
+    r"\[(?:Source:\s*(?P<filename>[^|\]]+?)\s*\|\s*Page:\s*(?P<src_page>[^|\]]+?)"
+    r"|Source ID:\s*(?P<source_id>[^|\]]+?)\s*\|\s*Page:\s*(?P<id_page>[^|\]]+?)"
+    r"|Note:\s*(?P<title>[^|\]]+?)\s*\|\s*Note ID:\s*(?P<note_id>[^|\]]+?))\]"
+)
+
+# Catches any bracketed reference starting with Source/Source ID/Note (including malformed ones).
+_ANY_REF_RE = re.compile(r"\[(?:Source(?:\s+ID)?|Note)\s*:[^\]]*\]", re.IGNORECASE)
+
+_ABSTENTION_PHRASES = (
+    "couldn't find",
+    "could not find",
+    "does not contain",
+    "do not contain",
+    "not enough information",
+    "don't have enough information",
+    "do not have enough information",
+    "not mentioned in",
+    "not provided in",
+    "insufficient information",
+    "cannot answer",
+    "unable to answer",
+)
+
+_STOPWORDS = {
+    "about", "above", "after", "again", "against", "all", "also", "among", "and", "any",
+    "are", "because", "been", "before", "being", "below", "between", "both", "but", "can",
+    "could", "does", "doing", "done", "down", "during", "each", "either", "else", "even",
+    "every", "few", "for", "from", "further", "had", "has", "have", "having", "here",
+    "hers", "herself", "him", "himself", "his", "how", "however", "into", "its", "itself",
+    "just", "less", "more", "most", "must", "neither", "nor", "not", "now", "off", "once",
+    "only", "other", "our", "ours", "out", "over", "own", "same", "she", "should", "some",
+    "such", "than", "that", "the", "their", "theirs", "them", "themselves", "then", "there",
+    "these", "they", "this", "those", "through", "thus", "too", "under", "until", "very",
+    "was", "were", "what", "when", "where", "which", "while", "who", "whom", "why", "will",
+    "with", "within", "without", "would", "your", "yours", "using", "used", "uses",
+    "based", "default", "minimum", "maximum", "configured", "required", "requires", "ensure",
+}
+
+MIN_CLAIM_TERMS = 3
+MIN_GROUNDING_OVERLAP = 0.25
+
+
+def _content_terms(text: str) -> set[str]:
+    words = re.findall(r"[a-z0-9_]{3,}", text.lower())
+    return {w[:5] if len(w) > 6 else w for w in words if w not in _STOPWORDS}
+
+
+def _factual_numbers(text: str) -> set[str]:
+    """Extract factual numbers while ignoring markdown ordered-list prefixes."""
+    cleaned = re.sub(r"(?m)^\s*\d+[.)]\s+", "", text)
+    raw = re.findall(r"\b\d+(?:,\d{3})*(?:\.\d+)?\b", cleaned)
+    return {n.replace(",", "") for n in raw}
+
+
+def _build_chunk_lookup(retrieved_chunks: list[dict[str, Any]]) -> dict[str, Any]:
+    """Index retrieved chunk texts and identifiers for fast citation resolution."""
+    by_filename_page: dict[tuple[str, str], list[str]] = {}
+    by_source_id_page: dict[tuple[str, str], list[str]] = {}
+    by_note_id: dict[str, dict[str, Any]] = {}
+    known_filenames: set[str] = set()
+    known_source_ids: set[str] = set()
+
+    for chunk in retrieved_chunks:
+        text = chunk.get("text")
+        if not isinstance(text, str) or not text.strip():
+            continue
+        meta = chunk.get("metadata") or {}
+        content_type = meta.get("content_type", "source")
+
+        if content_type == "note":
+            note_id = meta.get("note_id")
+            if note_id is not None and str(note_id).strip():
+                nid = str(note_id).strip()
+                entry = by_note_id.setdefault(nid, {"title": meta.get("title"), "texts": []})
+                entry["texts"].append(text.strip())
+        else:
+            source_id = meta.get("source_id")
+            filename = meta.get("filename")
+            page = meta.get("page")
+            page_str = str(page).strip() if page is not None else ""
+            if source_id is not None and str(source_id).strip():
+                sid = str(source_id).strip()
+                known_source_ids.add(sid)
+                if page_str:
+                    by_source_id_page.setdefault((sid, page_str), []).append(text.strip())
+            if filename is not None and str(filename).strip():
+                fname = str(filename).strip()
+                known_filenames.add(fname)
+                if page_str:
+                    by_filename_page.setdefault((fname, page_str), []).append(text.strip())
+
+    return {
+        "by_filename_page": by_filename_page,
+        "by_source_id_page": by_source_id_page,
+        "by_note_id": by_note_id,
+        "known_filenames": known_filenames,
+        "known_source_ids": known_source_ids,
+    }
+
+
+def _resolve_marker(
+    match: re.Match[str],
+    lookup: dict[str, Any],
+) -> tuple[list[str] | None, str | None, str | None]:
+    """Resolve a strict citation marker to (texts, failure_category, error_message)."""
+    if match.group("filename") is not None:
+        fname = match.group("filename").strip()
+        page = match.group("src_page").strip()
+        texts = lookup["by_filename_page"].get((fname, page))
+        if texts is not None:
+            return texts, None, None
+        if fname in lookup["known_filenames"]:
+            return None, "page_mismatch", f"Page mismatch for source '{fname}': page {page} was not retrieved."
+        return None, "invalid_source_reference", f"Cited source '{fname}' (page {page}) was not retrieved."
+
+    if match.group("source_id") is not None:
+        sid = match.group("source_id").strip()
+        page = match.group("id_page").strip()
+        texts = lookup["by_source_id_page"].get((sid, page))
+        if texts is not None:
+            return texts, None, None
+        if sid in lookup["known_source_ids"]:
+            return None, "page_mismatch", f"Page mismatch for source_id={sid}: page {page} was not retrieved."
+        return None, "invalid_source_reference", f"Cited source_id={sid} (page {page}) was not retrieved."
+
+    nid = match.group("note_id").strip()
+    cited_title = match.group("title").strip()
+    note_entry = lookup["by_note_id"].get(nid)
+    if note_entry is None:
+        return None, "invalid_source_reference", f"Cited note_id={nid} was not retrieved."
+
+    expected_title = note_entry.get("title")
+    if isinstance(expected_title, str) and expected_title.strip():
+        if cited_title.lower() != expected_title.strip().lower():
+            return (
+                None,
+                "mismatched_source",
+                f"Note title mismatch for note_id={nid}: cited '{cited_title}', expected '{expected_title.strip()}'.",
+            )
+    return note_entry["texts"], None, None
+
+
+def validate_inline_citations(
+    answer_text: str,
+    retrieved_chunks: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Validate inline citations and claim grounding against retrieved chunk text."""
+    lookup = _build_chunk_lookup(retrieved_chunks)
+    has_retrieved_text = bool(
+        lookup["by_filename_page"] or lookup["by_source_id_page"] or lookup["by_note_id"]
+    )
+    lowered = (answer_text or "").lower()
+    is_abstention = any(phrase in lowered for phrase in _ABSTENTION_PHRASES)
+
+    raw_refs = list(_ANY_REF_RE.finditer(answer_text or ""))
+    errors: list[str] = []
+    failure_categories: list[str] = []
+
+    def add_failure(category: str, message: str) -> None:
+        if category not in failure_categories:
+            failure_categories.append(category)
+        errors.append(message)
+
+    if not raw_refs:
+        if has_retrieved_text and not is_abstention:
+            add_failure("missing_citations", "Answer has no inline citations despite non-empty context.")
+        return {
+            "is_valid": len(errors) == 0,
+            "requires_citations": has_retrieved_text and not is_abstention,
+            "is_abstention": is_abstention,
+            "citation_count": 0,
+            "valid_citation_count": 0,
+            "failure_categories": failure_categories,
+            "errors": errors,
+        }
+
+    # Resolve every bracketed reference (catching malformed syntax like [Source: Title | Note ID: id]).
+    resolved_markers: list[tuple[re.Match[str], list[str] | None]] = []
+    valid_citation_count = 0
+    for ref_match in raw_refs:
+        strict_match = _STRICT_MARKER_RE.fullmatch(ref_match.group(0))
+        if strict_match is None:
+            add_failure("invalid_source_reference", f"Malformed citation marker: {ref_match.group(0)}")
+            resolved_markers.append((ref_match, None))
+            continue
+
+        texts, cat, err = _resolve_marker(strict_match, lookup)
+        if cat is not None and err is not None:
+            add_failure(cat, err)
+            resolved_markers.append((ref_match, None))
+        else:
+            valid_citation_count += 1
+            resolved_markers.append((ref_match, texts))
+
+    # Group consecutive citation markers (e.g., stacked at end of sentence/paragraph) and check claim support.
+    pos = 0
+    idx = 0
+    while idx < len(resolved_markers):
+        first_match, _ = resolved_markers[idx]
+        claim_text = (answer_text[pos:first_match.start()] or "").strip()
+        group = [resolved_markers[idx]]
+        nxt = idx + 1
+        while nxt < len(resolved_markers):
+            gap = answer_text[group[-1][0].end():resolved_markers[nxt][0].start()]
+            if re.fullmatch(r"[\s,;.&]*(?:and\s+)?[\s,;.]*", gap or ""):
+                group.append(resolved_markers[nxt])
+                nxt += 1
+            else:
+                break
+        pos = group[-1][0].end()
+        idx = nxt
+
+        if not claim_text:
+            continue
+
+        # Only check claim grounding when all markers in the group resolved to valid retrieved texts.
+        if any(texts is None for _, texts in group):
+            continue
+
+        cited_text = " ".join(t for _, texts in group if texts for t in texts)
+        claim_terms = _content_terms(claim_text)
+        if len(claim_terms) < MIN_CLAIM_TERMS:
+            continue
+
+        cited_terms = _content_terms(cited_text)
+        overlap = len(claim_terms & cited_terms) / len(claim_terms)
+        missing_nums = _factual_numbers(claim_text) - _factual_numbers(cited_text)
+
+        if missing_nums or overlap < MIN_GROUNDING_OVERLAP:
+            detail_parts = []
+            if missing_nums:
+                detail_parts.append(f"ungrounded numbers={sorted(missing_nums)}")
+            if overlap < MIN_GROUNDING_OVERLAP:
+                detail_parts.append(f"term_overlap={overlap:.2f}<{MIN_GROUNDING_OVERLAP}")
+            add_failure(
+                "unsupported_claim",
+                f"Cited claim lacks support in referenced chunk text ({', '.join(detail_parts)}).",
+            )
+
+    return {
+        "is_valid": len(errors) == 0,
+        "requires_citations": has_retrieved_text and not is_abstention,
+        "is_abstention": is_abstention,
+        "citation_count": len(raw_refs),
+        "valid_citation_count": valid_citation_count,
+        "failure_categories": failure_categories,
+        "errors": errors,
+    }

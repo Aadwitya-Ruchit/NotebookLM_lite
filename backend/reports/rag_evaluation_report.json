@@ -1,0 +1,895 @@
+{
+  "generated_at": "2026-12-02T10:09:54.015705+00:00",
+  "dataset": {
+    "version": "1.0",
+    "total_questions": 18,
+    "answerable_count": 15,
+    "unanswerable_count": 3,
+    "categories": {
+      "direct_factual": 3,
+      "multiple_chunks": 2,
+      "multiple_pdf_pages": 2,
+      "note_only": 3,
+      "mixed_pdf_and_note": 3,
+      "multiple_relevant_chunks": 2,
+      "unanswerable": 3
+    }
+  },
+  "configuration": {
+    "k_values": [
+      3,
+      5
+    ],
+    "judge_top_k": 5,
+    "pilot_limit": null,
+    "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+    "vector_size": 384,
+    "qdrant_distance": "COSINE",
+    "chunk_size": 800,
+    "chunk_overlap": 150,
+    "context_max_tokens": 2500,
+    "max_history_messages": 6,
+    "llm_provider": "aicredits",
+    "llm_model": "gpt-4o-mini",
+    "llm_base_url": "https://api.aicredits.in/v1",
+    "llm_timeout": 30.0
+  },
+  "retrieval": {
+    "dataset_total": 18,
+    "answerable_count": 15,
+    "unanswerable_count": 3,
+    "overall_metrics": {
+      "3": {
+        "hit_rate": 1.0,
+        "recall": 1.0,
+        "precision": 0.5333333333333333,
+        "mrr": 1.0,
+        "question_count": 15
+      },
+      "5": {
+        "hit_rate": 1.0,
+        "recall": 1.0,
+        "precision": 0.32000000000000006,
+        "mrr": 1.0,
+        "question_count": 15
+      }
+    },
+    "unanswerable_stats": {
+      "total": 3,
+      "zero_chunks": 0,
+      "with_chunks": 3
+    },
+    "per_question_results": {
+      "q01": {
+        "question_id": "q01",
+        "category": "direct_factual",
+        "question": "What is the default MemTable size threshold in NebulaDB before flushing to Level 0 SSTables?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.3333333333333333,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 3,
+            "relevant_count": 1
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.2,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 5,
+            "relevant_count": 1
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q02": {
+        "question_id": "q02",
+        "category": "direct_factual",
+        "question": "What is the follower heartbeat interval configured in the Starlight Consensus protocol?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.3333333333333333,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 3,
+            "relevant_count": 1
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.2,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 5,
+            "relevant_count": 1
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q03": {
+        "question_id": "q03",
+        "category": "direct_factual",
+        "question": "What are the guaranteed Recovery Time Objective (RTO) and Recovery Point Objective (RPO) during disaster recovery?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.3333333333333333,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 3,
+            "relevant_count": 1
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.2,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 5,
+            "relevant_count": 1
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q04": {
+        "question_id": "q04",
+        "category": "multiple_chunks",
+        "question": "How does NebulaDB execute columnar queries and what graph index parameters configure its vector search?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 3,
+            "relevant_count": 2
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.4,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 5,
+            "relevant_count": 2
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q05": {
+        "question_id": "q05",
+        "category": "multiple_chunks",
+        "question": "What encryption algorithm protects data at rest and how is internal network traffic secured between nodes?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 3,
+            "relevant_count": 2
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.4,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 5,
+            "relevant_count": 2
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q06": {
+        "question_id": "q06",
+        "category": "multiple_pdf_pages",
+        "question": "What distributed consensus protocol is used by NebulaDB and how frequently are automated snapshots taken?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 3,
+            "relevant_count": 2
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.4,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 5,
+            "relevant_count": 2
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q07": {
+        "question_id": "q07",
+        "category": "multiple_pdf_pages",
+        "question": "What storage layout handles inbound writes and what encryption standard protects SSTables on disk?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 3,
+            "relevant_count": 2
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.4,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 5,
+            "relevant_count": 2
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q08": {
+        "question_id": "q08",
+        "category": "note_only",
+        "question": "What administrative command forces an immediate Level 0 SSTable compaction during write stalls?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.3333333333333333,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 3,
+            "relevant_count": 1
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.2,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 5,
+            "relevant_count": 1
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q09": {
+        "question_id": "q09",
+        "category": "note_only",
+        "question": "What are the recommended node count and hardware resource specifications for a production NebulaDB cluster?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.3333333333333333,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 3,
+            "relevant_count": 1
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.2,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 5,
+            "relevant_count": 1
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q10": {
+        "question_id": "q10",
+        "category": "note_only",
+        "question": "What are the four role tiers in NebulaDB's role-based access control system?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.3333333333333333,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 3,
+            "relevant_count": 1
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.2,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 5,
+            "relevant_count": 1
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q11": {
+        "question_id": "q11",
+        "category": "mixed_pdf_and_note",
+        "question": "What is the default MemTable threshold in NebulaDB and what should it be adjusted to when write throughput exceeds 50,000 IOPS?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 3,
+            "relevant_count": 2
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.4,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 5,
+            "relevant_count": 2
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q12": {
+        "question_id": "q12",
+        "category": "mixed_pdf_and_note",
+        "question": "What network port is designated for internal cluster traffic and what dedicated NVMe disk size is required per node?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 3,
+            "relevant_count": 2
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.4,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 5,
+            "relevant_count": 2
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q13": {
+        "question_id": "q13",
+        "category": "mixed_pdf_and_note",
+        "question": "What protocol authenticates internal cluster network communication and what is the validity duration for service account API tokens?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 3,
+            "relevant_count": 2
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.4,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 5,
+            "relevant_count": 2
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q14": {
+        "question_id": "q14",
+        "category": "multiple_relevant_chunks",
+        "question": "How does NebulaDB ensure write durability across availability zones and what local drive is required for deployment?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 3,
+            "relevant_count": 2
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.4,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 5,
+            "relevant_count": 2
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q15": {
+        "question_id": "q15",
+        "category": "multiple_relevant_chunks",
+        "question": "What quorum condition is required to prevent split-brain state, and where is the emergency break-glass root certificate stored?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 3,
+            "relevant_count": 2
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.4,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 5,
+            "relevant_count": 2
+          }
+        },
+        "retrieved_count": 5
+      }
+    }
+  },
+  "citations": {
+    "passed": 15,
+    "total": 15,
+    "inline_supported": false
+  },
+  "abstention": {
+    "fallback_verified": true
+  },
+  "groundedness": {
+    "attempted_count": 15,
+    "evaluated_count": 15,
+    "failed_count": 0,
+    "top_k": 5,
+    "limit": null,
+    "provider": "aicredits",
+    "model": "gpt-4o-mini",
+    "evaluated_at": "2026-12-02T10:09:54.015705+00:00",
+    "averages": {
+      "faithfulness": 1.0,
+      "answer_relevance": 1.0,
+      "context_precision": 0.9866666666666667
+    },
+    "citation_failures": 0,
+    "failures": [],
+    "records": [
+      {
+        "question_id": "q01",
+        "question": "What is the default MemTable size threshold in NebulaDB before flushing to Level 0 SSTables?",
+        "answer": "The default MemTable size threshold in NebulaDB before flushing to Level 0 SSTables is 128 MB. [Source: nebuladb_architecture.pdf | Page: 1]",
+        "context": "[Source: nebuladb_architecture.pdf | Page: 1]\nNovaTree MemTable and Compaction: Incoming writes reside in active MemTables. The default MemTable size threshold is 128 MB before being converted to immutable MemTables and flushed to disk as Level 0 SSTables. NovaTree employs Tiered compaction for Level 0 through Level 1 to accommodate heavy write bursts, while Level 2 and higher use Leveled compaction to minimize read amplification.\n\n---\n\n[Note: Compaction Tuning & Incident Playbook | Note ID: f9ab8e5a-60ae-445b-abfe-2c617720b709]\nTitle: Compaction Tuning & Incident Playbook\n\nDuring heavy sustained write spikes, Level 0 SSTable compaction lag can trigger write stalls and increased disk usage. When Level 0 SSTable count exceeds 20 files, execute the manual compaction command: nebuladb-admin compact --force-l0 to trigger immediate background Tiered compaction. If continuous write throughput exceeds 50,000 IOPS, increase the MemTable threshold from the default 128 MB to 256 MB using NEBULA_MEMTABLE_SIZE=256MB to reduce write amplification.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 1]\nNebulaDB Storage Architecture: NebulaDB uses a two-tier Log-Structured Merge-tree storage layout called NovaTree. All inbound write operations are first appended to an append-only Write-Ahead Log (WAL) on dedicated NVMe storage with synchronous replication across three availability zones. The WAL guarantees zero data loss on node crashes before writes reach the in-memory write buffer.\n\n---\n\n[Source: nebuladb_operations.pdf | Page: 1]\nAutomated Backup and Snapshot Retention: NebulaDB takes hourly incremental point-in-time snapshots of SSTable metadata and WAL deltas to S3-compatible object storage. The backup retention policy retains hourly snapshots for 30 days and monthly aggregated snapshots for 365 days. Snapshots are encrypted before transfer using cluster KMS keys.\n\n---\n\n[Source: nebuladb_operations.pdf | Page: 2]\nNetwork Security and Audit Logging: Internal cluster inter-node traffic operates strictly on TCP port 9443 enforcing TLS 1.3 mutual authentication (mTLS) with X.509 certificates. External client queries connect on port 8443. All DDL schema changes and administrative permission updates are logged to /var/log/nebuladb/audit.json.",
+        "faithfulness": {
+          "score": 1.0,
+          "explanation": "The generated answer accurately reflects the information from the retrieved context regarding the default MemTable size threshold in NebulaDB."
+        },
+        "answer_relevance": {
+          "score": 1.0,
+          "explanation": "The answer directly and completely addresses the user's question by providing the specific default MemTable size threshold in NebulaDB."
+        },
+        "context_precision": {
+          "score": 1.0,
+          "explanation": "The retrieved context explicitly states that the default MemTable size threshold is 128 MB before flushing to Level 0 SSTables, directly answering the question."
+        },
+        "provider": "aicredits",
+        "model": "gpt-4o-mini",
+        "evaluated_at": "2026-12-02T10:08:15.587590+00:00",
+        "status": "ok",
+        "citation_valid": true
+      },
+      {
+        "question_id": "q02",
+        "question": "What is the follower heartbeat interval configured in the Starlight Consensus protocol?",
+        "answer": "The follower heartbeat interval configured in the Starlight Consensus protocol is 50 milliseconds. [Source: nebuladb_architecture.pdf | Page: 2]",
+        "context": "[Source: nebuladb_architecture.pdf | Page: 2]\nStarlight Consensus Protocol: Distributed replication in NebulaDB is coordinated by the Starlight Consensus engine, an optimized Raft implementation. The leader election timeout is 250 milliseconds with randomized jitter up to 100 milliseconds to avoid split-vote storms. Follower heartbeat intervals are configured at 50 milliseconds to detect network partitions rapidly.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 2]\nQuorum and Split-Brain Protection: Starlight Consensus enforces strict majority quorum requiring (N/2) + 1 active nodes for all commit operations. In the event of a network partition, isolated minority partitions cannot elect a new leader and will reject all write requests with Error 503 QuorumUnavailable to prevent split-brain state.\n\n---\n\n[Source: nebuladb_operations.pdf | Page: 2]\nNetwork Security and Audit Logging: Internal cluster inter-node traffic operates strictly on TCP port 9443 enforcing TLS 1.3 mutual authentication (mTLS) with X.509 certificates. External client queries connect on port 8443. All DDL schema changes and administrative permission updates are logged to /var/log/nebuladb/audit.json.\n\n---\n\n[Note: Production Cluster Deployment Checklist | Note ID: cd857633-fa54-49f0-a935-4ff62ddbef08]\nTitle: Production Cluster Deployment Checklist\n\nMinimum deployment for development is 3 nodes, but production clusters require a minimum of 5 nodes for high availability across fault domains. Each node requires at least 16 vCPUs, 64 GB RAM, and a dedicated 500 GB NVMe volume for data and WAL directories. Ensure TCP port 9443 is open for internal Starlight consensus and port 8443 is open for client applications. Set the cluster name using NEBULA_CLUSTER_NAME.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 1]\nNebulaDB Storage Architecture: NebulaDB uses a two-tier Log-Structured Merge-tree storage layout called NovaTree. All inbound write operations are first appended to an append-only Write-Ahead Log (WAL) on dedicated NVMe storage with synchronous replication across three availability zones. The WAL guarantees zero data loss on node crashes before writes reach the in-memory write buffer.",
+        "faithfulness": {
+          "score": 1.0,
+          "explanation": "The generated answer accurately reflects the information provided in the retrieved context regarding the follower heartbeat interval in the Starlight Consensus protocol."
+        },
+        "answer_relevance": {
+          "score": 1.0,
+          "explanation": "The answer directly and completely addresses the user's question by providing the specific follower heartbeat interval for the Starlight Consensus protocol."
+        },
+        "context_precision": {
+          "score": 1.0,
+          "explanation": "The retrieved context explicitly states that follower heartbeat intervals in the Starlight Consensus protocol are configured at 50 milliseconds, directly answering the question."
+        },
+        "provider": "aicredits",
+        "model": "gpt-4o-mini",
+        "evaluated_at": "2026-12-02T10:08:21.552806+00:00",
+        "status": "ok",
+        "citation_valid": true
+      },
+      {
+        "question_id": "q03",
+        "question": "What are the guaranteed Recovery Time Objective (RTO) and Recovery Point Objective (RPO) during disaster recovery?",
+        "answer": "The guaranteed Recovery Time Objective (RTO) during disaster recovery is 15 minutes, and the maximum Recovery Point Objective (RPO) is 5 minutes during unrecoverable zone loss. [Source: nebuladb_operations.pdf | Page: 1]",
+        "context": "[Source: nebuladb_operations.pdf | Page: 1]\nDisaster Recovery and Restoration: Fast disaster recovery uses snapshot hydration with parallel chunk downloading across 8 concurrent streams. The disaster recovery service guarantees a maximum Recovery Time Objective (RTO) of 15 minutes and a maximum Recovery Point Objective (RPO) of 5 minutes during unrecoverable zone loss.\n\n---\n\n[Source: nebuladb_operations.pdf | Page: 1]\nAutomated Backup and Snapshot Retention: NebulaDB takes hourly incremental point-in-time snapshots of SSTable metadata and WAL deltas to S3-compatible object storage. The backup retention policy retains hourly snapshots for 30 days and monthly aggregated snapshots for 365 days. Snapshots are encrypted before transfer using cluster KMS keys.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 2]\nQuorum and Split-Brain Protection: Starlight Consensus enforces strict majority quorum requiring (N/2) + 1 active nodes for all commit operations. In the event of a network partition, isolated minority partitions cannot elect a new leader and will reject all write requests with Error 503 QuorumUnavailable to prevent split-brain state.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 2]\nStarlight Consensus Protocol: Distributed replication in NebulaDB is coordinated by the Starlight Consensus engine, an optimized Raft implementation. The leader election timeout is 250 milliseconds with randomized jitter up to 100 milliseconds to avoid split-vote storms. Follower heartbeat intervals are configured at 50 milliseconds to detect network partitions rapidly.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 1]\nNebulaDB Storage Architecture: NebulaDB uses a two-tier Log-Structured Merge-tree storage layout called NovaTree. All inbound write operations are first appended to an append-only Write-Ahead Log (WAL) on dedicated NVMe storage with synchronous replication across three availability zones. The WAL guarantees zero data loss on node crashes before writes reach the in-memory write buffer.",
+        "faithfulness": {
+          "score": 1.0,
+          "explanation": "The generated answer accurately reflects the information provided in the retrieved context regarding the Recovery Time Objective (RTO) and Recovery Point Objective (RPO) during disaster recovery."
+        },
+        "answer_relevance": {
+          "score": 1.0,
+          "explanation": "The answer directly provides the guaranteed RTO and RPO values as requested in the question."
+        },
+        "context_precision": {
+          "score": 1.0,
+          "explanation": "The retrieved context explicitly states the guaranteed Recovery Time Objective (RTO) of 15 minutes and Recovery Point Objective (RPO) of 5 minutes during unrecoverable zone loss, directly answering the question."
+        },
+        "provider": "aicredits",
+        "model": "gpt-4o-mini",
+        "evaluated_at": "2026-12-02T10:08:30.127909+00:00",
+        "status": "ok",
+        "citation_valid": true
+      },
+      {
+        "question_id": "q04",
+        "question": "How does NebulaDB execute columnar queries and what graph index parameters configure its vector search?",
+        "answer": "NebulaDB executes columnar queries using a vectorized query execution engine that leverages analytical and hybrid transactional execution pipelines powered by vectorized SIMD operations with the Apache Arrow in-memory column format. This approach allows for columnar filters and aggregations, achieving zero-copy scans. The maximum query timeout for these operations is 30 seconds before they are canceled with a QueryTimeoutException [Source: nebuladb_architecture.pdf | Page: 3].\n\nFor vector search, NebulaDB uses a Hierarchical Navigable Small World (HNSW) graph index. The vector search is configured with cosine distance, a maximum of 32 outgoing connections (M=32), and a search exploration factor of 64 (efSearch=64) [Source: nebuladb_architecture.pdf | Page: 3].",
+        "context": "[Source: nebuladb_architecture.pdf | Page: 3]\nVectorized Query Execution Engine: NebulaDB features an analytical and hybrid transactional execution pipeline powered by vectorized SIMD operations using the Apache Arrow in-memory column format. Columnar filters and aggregations achieve zero-copy scans. The maximum query timeout is 30 seconds before queries are canceled with QueryTimeoutException.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 1]\nNebulaDB Storage Architecture: NebulaDB uses a two-tier Log-Structured Merge-tree storage layout called NovaTree. All inbound write operations are first appended to an append-only Write-Ahead Log (WAL) on dedicated NVMe storage with synchronous replication across three availability zones. The WAL guarantees zero data loss on node crashes before writes reach the in-memory write buffer.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 3]\nVector Search and Secondary Indexing: High-dimensional vector embeddings are indexed using a Hierarchical Navigable Small World (HNSW) graph index. Vector search uses cosine distance with maximum outgoing connections M=32 and search exploration factor efSearch=64. Secondary scalar indexes are maintained as range-partitioned distributed B-link trees.\n\n---\n\n[Source: nebuladb_operations.pdf | Page: 2]\nNetwork Security and Audit Logging: Internal cluster inter-node traffic operates strictly on TCP port 9443 enforcing TLS 1.3 mutual authentication (mTLS) with X.509 certificates. External client queries connect on port 8443. All DDL schema changes and administrative permission updates are logged to /var/log/nebuladb/audit.json.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 2]\nStarlight Consensus Protocol: Distributed replication in NebulaDB is coordinated by the Starlight Consensus engine, an optimized Raft implementation. The leader election timeout is 250 milliseconds with randomized jitter up to 100 milliseconds to avoid split-vote storms. Follower heartbeat intervals are configured at 50 milliseconds to detect network partitions rapidly.",
+        "faithfulness": {
+          "score": 1.0,
+          "explanation": "All factual claims in the generated answer are directly supported by the retrieved context."
+        },
+        "answer_relevance": {
+          "score": 1.0,
+          "explanation": "The answer directly addresses both parts of the user's question regarding how NebulaDB executes columnar queries and the parameters for configuring its vector search."
+        },
+        "context_precision": {
+          "score": 0.8,
+          "explanation": "The first retrieved context provides relevant information about how NebulaDB executes columnar queries using a vectorized query execution engine. The third context chunk specifically addresses the graph index parameters used for vector search, detailing the HNSW index and its configuration. Together, these chunks effectively answer the question."
+        },
+        "provider": "aicredits",
+        "model": "gpt-4o-mini",
+        "evaluated_at": "2026-12-02T10:08:38.831715+00:00",
+        "status": "ok",
+        "citation_valid": true
+      },
+      {
+        "question_id": "q05",
+        "question": "What encryption algorithm protects data at rest and how is internal network traffic secured between nodes?",
+        "answer": "Data at rest is protected using the AES-256-GCM encryption algorithm, which is enhanced by hardware acceleration via Intel AES-NI instructions. Internal network traffic between nodes is secured by operating strictly on TCP port 9443, enforcing TLS 1.3 mutual authentication (mTLS) with X.509 certificates. \n\n[Source: nebuladb_operations.pdf | Page: 2]",
+        "context": "[Source: nebuladb_operations.pdf | Page: 2]\nData Encryption and Key Rotation: Data at rest across all SSTables and WAL segments is encrypted using AES-256-GCM with hardware acceleration via Intel AES-NI instructions. Data encryption keys (DEKs) are rotated automatically every 90 days, while Key Encryption Keys (KEKs) reside in an external HSM or Vault instance.\n\n---\n\n[Source: nebuladb_operations.pdf | Page: 2]\nNetwork Security and Audit Logging: Internal cluster inter-node traffic operates strictly on TCP port 9443 enforcing TLS 1.3 mutual authentication (mTLS) with X.509 certificates. External client queries connect on port 8443. All DDL schema changes and administrative permission updates are logged to /var/log/nebuladb/audit.json.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 2]\nQuorum and Split-Brain Protection: Starlight Consensus enforces strict majority quorum requiring (N/2) + 1 active nodes for all commit operations. In the event of a network partition, isolated minority partitions cannot elect a new leader and will reject all write requests with Error 503 QuorumUnavailable to prevent split-brain state.\n\n---\n\n[Note: Role-Based Access Control and Service Accounts | Note ID: 4dbd1552-a7e5-422a-a744-b1320c50c593]\nTitle: Role-Based Access Control and Service Accounts\n\nNebulaDB enforces four distinct RBAC role tiers: ClusterAdmin for cluster topology and node management, SchemaAdmin for DDL operations, DataWriter for CRUD mutations, and DataReader for read-only analytics. Application services must authenticate using scoped service account API tokens with a strict 24-hour expiration window. For emergency break-glass administrative access, the emergency-root certificate is stored in Vault with multi-party approval required.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 1]\nNebulaDB Storage Architecture: NebulaDB uses a two-tier Log-Structured Merge-tree storage layout called NovaTree. All inbound write operations are first appended to an append-only Write-Ahead Log (WAL) on dedicated NVMe storage with synchronous replication across three availability zones. The WAL guarantees zero data loss on node crashes before writes reach the in-memory write buffer.",
+        "faithfulness": {
+          "score": 1.0,
+          "explanation": "All factual claims in the generated answer are directly supported by the retrieved context."
+        },
+        "answer_relevance": {
+          "score": 1.0,
+          "explanation": "The answer directly addresses both parts of the question by specifying the encryption algorithm for data at rest (AES-256-GCM) and detailing how internal network traffic is secured (TCP port 9443 with TLS 1.3 mutual authentication)."
+        },
+        "context_precision": {
+          "score": 1.0,
+          "explanation": "The retrieved context provides specific details about the encryption algorithm (AES-256-GCM) used to protect data at rest and describes how internal network traffic is secured (TLS 1.3 mutual authentication). Both pieces of information directly answer the question."
+        },
+        "provider": "aicredits",
+        "model": "gpt-4o-mini",
+        "evaluated_at": "2026-12-02T10:08:46.792577+00:00",
+        "status": "ok",
+        "citation_valid": true
+      },
+      {
+        "question_id": "q06",
+        "question": "What distributed consensus protocol is used by NebulaDB and how frequently are automated snapshots taken?",
+        "answer": "NebulaDB uses the Starlight Consensus Protocol, which is an optimized Raft implementation. Automated snapshots are taken hourly. \n\n[Source: nebuladb_architecture.pdf | Page: 2]\n[Source: nebuladb_operations.pdf | Page: 1]",
+        "context": "[Source: nebuladb_architecture.pdf | Page: 2]\nStarlight Consensus Protocol: Distributed replication in NebulaDB is coordinated by the Starlight Consensus engine, an optimized Raft implementation. The leader election timeout is 250 milliseconds with randomized jitter up to 100 milliseconds to avoid split-vote storms. Follower heartbeat intervals are configured at 50 milliseconds to detect network partitions rapidly.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 1]\nNebulaDB Storage Architecture: NebulaDB uses a two-tier Log-Structured Merge-tree storage layout called NovaTree. All inbound write operations are first appended to an append-only Write-Ahead Log (WAL) on dedicated NVMe storage with synchronous replication across three availability zones. The WAL guarantees zero data loss on node crashes before writes reach the in-memory write buffer.\n\n---\n\n[Source: nebuladb_operations.pdf | Page: 1]\nAutomated Backup and Snapshot Retention: NebulaDB takes hourly incremental point-in-time snapshots of SSTable metadata and WAL deltas to S3-compatible object storage. The backup retention policy retains hourly snapshots for 30 days and monthly aggregated snapshots for 365 days. Snapshots are encrypted before transfer using cluster KMS keys.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 3]\nVectorized Query Execution Engine: NebulaDB features an analytical and hybrid transactional execution pipeline powered by vectorized SIMD operations using the Apache Arrow in-memory column format. Columnar filters and aggregations achieve zero-copy scans. The maximum query timeout is 30 seconds before queries are canceled with QueryTimeoutException.\n\n---\n\n[Source: nebuladb_operations.pdf | Page: 2]\nNetwork Security and Audit Logging: Internal cluster inter-node traffic operates strictly on TCP port 9443 enforcing TLS 1.3 mutual authentication (mTLS) with X.509 certificates. External client queries connect on port 8443. All DDL schema changes and administrative permission updates are logged to /var/log/nebuladb/audit.json.",
+        "faithfulness": {
+          "score": 1.0,
+          "explanation": "All factual claims in the generated answer are supported by the retrieved context. The mention of the Starlight Consensus Protocol as an optimized Raft implementation is directly supported by the first source, and the claim about automated hourly snapshots is supported by the third source."
+        },
+        "answer_relevance": {
+          "score": 1.0,
+          "explanation": "The answer directly addresses both parts of the question by specifying the distributed consensus protocol used by NebulaDB and the frequency of automated snapshots."
+        },
+        "context_precision": {
+          "score": 1.0,
+          "explanation": "The retrieved context clearly identifies the Starlight Consensus Protocol as the distributed consensus protocol used by NebulaDB and specifies that automated snapshots are taken hourly, making it highly relevant and useful for answering the question."
+        },
+        "provider": "aicredits",
+        "model": "gpt-4o-mini",
+        "evaluated_at": "2026-12-02T10:08:53.134949+00:00",
+        "status": "ok",
+        "citation_valid": true
+      },
+      {
+        "question_id": "q07",
+        "question": "What storage layout handles inbound writes and what encryption standard protects SSTables on disk?",
+        "answer": "The storage layout that handles inbound writes is called NovaTree, which uses a two-tier Log-Structured Merge-tree structure. The encryption standard that protects SSTables on disk is AES-256-GCM, with hardware acceleration via Intel AES-NI instructions. \n\n[Source: nebuladb_architecture.pdf | Page: 1]  \n[Source: nebuladb_operations.pdf | Page: 2]",
+        "context": "[Source: nebuladb_operations.pdf | Page: 2]\nData Encryption and Key Rotation: Data at rest across all SSTables and WAL segments is encrypted using AES-256-GCM with hardware acceleration via Intel AES-NI instructions. Data encryption keys (DEKs) are rotated automatically every 90 days, while Key Encryption Keys (KEKs) reside in an external HSM or Vault instance.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 1]\nNebulaDB Storage Architecture: NebulaDB uses a two-tier Log-Structured Merge-tree storage layout called NovaTree. All inbound write operations are first appended to an append-only Write-Ahead Log (WAL) on dedicated NVMe storage with synchronous replication across three availability zones. The WAL guarantees zero data loss on node crashes before writes reach the in-memory write buffer.\n\n---\n\n[Note: Compaction Tuning & Incident Playbook | Note ID: f9ab8e5a-60ae-445b-abfe-2c617720b709]\nTitle: Compaction Tuning & Incident Playbook\n\nDuring heavy sustained write spikes, Level 0 SSTable compaction lag can trigger write stalls and increased disk usage. When Level 0 SSTable count exceeds 20 files, execute the manual compaction command: nebuladb-admin compact --force-l0 to trigger immediate background Tiered compaction. If continuous write throughput exceeds 50,000 IOPS, increase the MemTable threshold from the default 128 MB to 256 MB using NEBULA_MEMTABLE_SIZE=256MB to reduce write amplification.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 1]\nNovaTree MemTable and Compaction: Incoming writes reside in active MemTables. The default MemTable size threshold is 128 MB before being converted to immutable MemTables and flushed to disk as Level 0 SSTables. NovaTree employs Tiered compaction for Level 0 through Level 1 to accommodate heavy write bursts, while Level 2 and higher use Leveled compaction to minimize read amplification.\n\n---\n\n[Note: Role-Based Access Control and Service Accounts | Note ID: 4dbd1552-a7e5-422a-a744-b1320c50c593]\nTitle: Role-Based Access Control and Service Accounts\n\nNebulaDB enforces four distinct RBAC role tiers: ClusterAdmin for cluster topology and node management, SchemaAdmin for DDL operations, DataWriter for CRUD mutations, and DataReader for read-only analytics. Application services must authenticate using scoped service account API tokens with a strict 24-hour expiration window. For emergency break-glass administrative access, the emergency-root certificate is stored in Vault with multi-party approval required.",
+        "faithfulness": {
+          "score": 1.0,
+          "explanation": "Every factual claim in the generated answer is directly supported by the retrieved context."
+        },
+        "answer_relevance": {
+          "score": 1.0,
+          "explanation": "The answer directly addresses both parts of the question by naming the storage layout (NovaTree) that handles inbound writes and specifying the encryption standard (AES-256-GCM) that protects SSTables on disk."
+        },
+        "context_precision": {
+          "score": 1.0,
+          "explanation": "The retrieved context provides clear and relevant information about the storage layout (NovaTree) that handles inbound writes and specifies the encryption standard (AES-256-GCM) that protects SSTables on disk."
+        },
+        "provider": "aicredits",
+        "model": "gpt-4o-mini",
+        "evaluated_at": "2026-12-02T10:08:59.647643+00:00",
+        "status": "ok",
+        "citation_valid": true
+      },
+      {
+        "question_id": "q08",
+        "question": "What administrative command forces an immediate Level 0 SSTable compaction during write stalls?",
+        "answer": "The administrative command that forces an immediate Level 0 SSTable compaction during write stalls is: `nebuladb-admin compact --force-l0` [Note: Compaction Tuning & Incident Playbook | Note ID: f9ab8e5a-60ae-445b-abfe-2c617720b709].",
+        "context": "[Note: Compaction Tuning & Incident Playbook | Note ID: f9ab8e5a-60ae-445b-abfe-2c617720b709]\nTitle: Compaction Tuning & Incident Playbook\n\nDuring heavy sustained write spikes, Level 0 SSTable compaction lag can trigger write stalls and increased disk usage. When Level 0 SSTable count exceeds 20 files, execute the manual compaction command: nebuladb-admin compact --force-l0 to trigger immediate background Tiered compaction. If continuous write throughput exceeds 50,000 IOPS, increase the MemTable threshold from the default 128 MB to 256 MB using NEBULA_MEMTABLE_SIZE=256MB to reduce write amplification.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 1]\nNovaTree MemTable and Compaction: Incoming writes reside in active MemTables. The default MemTable size threshold is 128 MB before being converted to immutable MemTables and flushed to disk as Level 0 SSTables. NovaTree employs Tiered compaction for Level 0 through Level 1 to accommodate heavy write bursts, while Level 2 and higher use Leveled compaction to minimize read amplification.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 1]\nNebulaDB Storage Architecture: NebulaDB uses a two-tier Log-Structured Merge-tree storage layout called NovaTree. All inbound write operations are first appended to an append-only Write-Ahead Log (WAL) on dedicated NVMe storage with synchronous replication across three availability zones. The WAL guarantees zero data loss on node crashes before writes reach the in-memory write buffer.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 3]\nVectorized Query Execution Engine: NebulaDB features an analytical and hybrid transactional execution pipeline powered by vectorized SIMD operations using the Apache Arrow in-memory column format. Columnar filters and aggregations achieve zero-copy scans. The maximum query timeout is 30 seconds before queries are canceled with QueryTimeoutException.\n\n---\n\n[Note: Role-Based Access Control and Service Accounts | Note ID: 4dbd1552-a7e5-422a-a744-b1320c50c593]\nTitle: Role-Based Access Control and Service Accounts\n\nNebulaDB enforces four distinct RBAC role tiers: ClusterAdmin for cluster topology and node management, SchemaAdmin for DDL operations, DataWriter for CRUD mutations, and DataReader for read-only analytics. Application services must authenticate using scoped service account API tokens with a strict 24-hour expiration window. For emergency break-glass administrative access, the emergency-root certificate is stored in Vault with multi-party approval required.",
+        "faithfulness": {
+          "score": 1.0,
+          "explanation": "The generated answer accurately states the administrative command for forcing immediate Level 0 SSTable compaction, which is directly supported by the retrieved context."
+        },
+        "answer_relevance": {
+          "score": 1.0,
+          "explanation": "The answer directly and completely addresses the user's question by providing the specific administrative command needed for immediate Level 0 SSTable compaction during write stalls."
+        },
+        "context_precision": {
+          "score": 1.0,
+          "explanation": "The retrieved context explicitly mentions the administrative command 'nebuladb-admin compact --force-l0' that triggers immediate Level 0 SSTable compaction during write stalls, directly answering the question."
+        },
+        "provider": "aicredits",
+        "model": "gpt-4o-mini",
+        "evaluated_at": "2026-12-02T10:09:05.912108+00:00",
+        "status": "ok",
+        "citation_valid": true
+      },
+      {
+        "question_id": "q09",
+        "question": "What are the recommended node count and hardware resource specifications for a production NebulaDB cluster?",
+        "answer": "For a production NebulaDB cluster, the recommended node count is a minimum of 5 nodes to ensure high availability across fault domains. Each node should have at least 16 vCPUs, 64 GB of RAM, and a dedicated 500 GB NVMe volume for data and Write-Ahead Log (WAL) directories [Note: Production Cluster Deployment Checklist | Note ID: cd857633-fa54-49f0-a935-4ff62ddbef08].",
+        "context": "[Note: Production Cluster Deployment Checklist | Note ID: cd857633-fa54-49f0-a935-4ff62ddbef08]\nTitle: Production Cluster Deployment Checklist\n\nMinimum deployment for development is 3 nodes, but production clusters require a minimum of 5 nodes for high availability across fault domains. Each node requires at least 16 vCPUs, 64 GB RAM, and a dedicated 500 GB NVMe volume for data and WAL directories. Ensure TCP port 9443 is open for internal Starlight consensus and port 8443 is open for client applications. Set the cluster name using NEBULA_CLUSTER_NAME.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 1]\nNebulaDB Storage Architecture: NebulaDB uses a two-tier Log-Structured Merge-tree storage layout called NovaTree. All inbound write operations are first appended to an append-only Write-Ahead Log (WAL) on dedicated NVMe storage with synchronous replication across three availability zones. The WAL guarantees zero data loss on node crashes before writes reach the in-memory write buffer.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 2]\nStarlight Consensus Protocol: Distributed replication in NebulaDB is coordinated by the Starlight Consensus engine, an optimized Raft implementation. The leader election timeout is 250 milliseconds with randomized jitter up to 100 milliseconds to avoid split-vote storms. Follower heartbeat intervals are configured at 50 milliseconds to detect network partitions rapidly.\n\n---\n\n[Source: nebuladb_operations.pdf | Page: 2]\nNetwork Security and Audit Logging: Internal cluster inter-node traffic operates strictly on TCP port 9443 enforcing TLS 1.3 mutual authentication (mTLS) with X.509 certificates. External client queries connect on port 8443. All DDL schema changes and administrative permission updates are logged to /var/log/nebuladb/audit.json.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 1]\nNovaTree MemTable and Compaction: Incoming writes reside in active MemTables. The default MemTable size threshold is 128 MB before being converted to immutable MemTables and flushed to disk as Level 0 SSTables. NovaTree employs Tiered compaction for Level 0 through Level 1 to accommodate heavy write bursts, while Level 2 and higher use Leveled compaction to minimize read amplification.",
+        "faithfulness": {
+          "score": 1.0,
+          "explanation": "All factual claims in the generated answer are directly supported by the retrieved context regarding the minimum node count and resource requirements for a production NebulaDB cluster."
+        },
+        "answer_relevance": {
+          "score": 1.0,
+          "explanation": "The answer directly addresses the user's question by providing specific recommendations for both the node count and hardware resource specifications for a production NebulaDB cluster."
+        },
+        "context_precision": {
+          "score": 1.0,
+          "explanation": "The retrieved context provides specific details about the recommended node count (minimum of 5 nodes) and hardware resource specifications (16 vCPUs, 64 GB RAM, and a dedicated 500 GB NVMe volume) for a production NebulaDB cluster, directly answering the question."
+        },
+        "provider": "aicredits",
+        "model": "gpt-4o-mini",
+        "evaluated_at": "2026-12-02T10:09:13.296401+00:00",
+        "status": "ok",
+        "citation_valid": true
+      },
+      {
+        "question_id": "q10",
+        "question": "What are the four role tiers in NebulaDB's role-based access control system?",
+        "answer": "The four role tiers in NebulaDB's role-based access control system are:\n\n1. ClusterAdmin - for cluster topology and node management.\n2. SchemaAdmin - for DDL operations.\n3. DataWriter - for CRUD mutations.\n4. DataReader - for read-only analytics.\n\n[Note: Role-Based Access Control and Service Accounts | Note ID: 4dbd1552-a7e5-422a-a744-b1320c50c593]",
+        "context": "[Note: Role-Based Access Control and Service Accounts | Note ID: 4dbd1552-a7e5-422a-a744-b1320c50c593]\nTitle: Role-Based Access Control and Service Accounts\n\nNebulaDB enforces four distinct RBAC role tiers: ClusterAdmin for cluster topology and node management, SchemaAdmin for DDL operations, DataWriter for CRUD mutations, and DataReader for read-only analytics. Application services must authenticate using scoped service account API tokens with a strict 24-hour expiration window. For emergency break-glass administrative access, the emergency-root certificate is stored in Vault with multi-party approval required.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 1]\nNebulaDB Storage Architecture: NebulaDB uses a two-tier Log-Structured Merge-tree storage layout called NovaTree. All inbound write operations are first appended to an append-only Write-Ahead Log (WAL) on dedicated NVMe storage with synchronous replication across three availability zones. The WAL guarantees zero data loss on node crashes before writes reach the in-memory write buffer.\n\n---\n\n[Source: nebuladb_operations.pdf | Page: 2]\nNetwork Security and Audit Logging: Internal cluster inter-node traffic operates strictly on TCP port 9443 enforcing TLS 1.3 mutual authentication (mTLS) with X.509 certificates. External client queries connect on port 8443. All DDL schema changes and administrative permission updates are logged to /var/log/nebuladb/audit.json.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 2]\nStarlight Consensus Protocol: Distributed replication in NebulaDB is coordinated by the Starlight Consensus engine, an optimized Raft implementation. The leader election timeout is 250 milliseconds with randomized jitter up to 100 milliseconds to avoid split-vote storms. Follower heartbeat intervals are configured at 50 milliseconds to detect network partitions rapidly.\n\n---\n\n[Source: nebuladb_operations.pdf | Page: 1]\nAutomated Backup and Snapshot Retention: NebulaDB takes hourly incremental point-in-time snapshots of SSTable metadata and WAL deltas to S3-compatible object storage. The backup retention policy retains hourly snapshots for 30 days and monthly aggregated snapshots for 365 days. Snapshots are encrypted before transfer using cluster KMS keys.",
+        "faithfulness": {
+          "score": 1.0,
+          "explanation": "All factual claims about the four role tiers in NebulaDB's role-based access control system are directly supported by the retrieved context."
+        },
+        "answer_relevance": {
+          "score": 1.0,
+          "explanation": "The answer directly and completely lists the four role tiers in NebulaDB's role-based access control system as requested."
+        },
+        "context_precision": {
+          "score": 1.0,
+          "explanation": "The retrieved context clearly outlines the four role tiers in NebulaDB's role-based access control system, providing specific names and functions for each role."
+        },
+        "provider": "aicredits",
+        "model": "gpt-4o-mini",
+        "evaluated_at": "2026-12-02T10:09:20.508564+00:00",
+        "status": "ok",
+        "citation_valid": true
+      },
+      {
+        "question_id": "q11",
+        "question": "What is the default MemTable threshold in NebulaDB and what should it be adjusted to when write throughput exceeds 50,000 IOPS?",
+        "answer": "The default MemTable threshold in NebulaDB is 128 MB. When write throughput exceeds 50,000 IOPS, it should be adjusted to 256 MB using the setting NEBULA_MEMTABLE_SIZE=256MB to reduce write amplification. \n\n[Source: nebuladb_architecture.pdf | Page: 1]  \n[Note: Compaction Tuning & Incident Playbook | Note ID: f9ab8e5a-60ae-445b-abfe-2c617720b709]",
+        "context": "[Source: nebuladb_architecture.pdf | Page: 1]\nNovaTree MemTable and Compaction: Incoming writes reside in active MemTables. The default MemTable size threshold is 128 MB before being converted to immutable MemTables and flushed to disk as Level 0 SSTables. NovaTree employs Tiered compaction for Level 0 through Level 1 to accommodate heavy write bursts, while Level 2 and higher use Leveled compaction to minimize read amplification.\n\n---\n\n[Note: Compaction Tuning & Incident Playbook | Note ID: f9ab8e5a-60ae-445b-abfe-2c617720b709]\nTitle: Compaction Tuning & Incident Playbook\n\nDuring heavy sustained write spikes, Level 0 SSTable compaction lag can trigger write stalls and increased disk usage. When Level 0 SSTable count exceeds 20 files, execute the manual compaction command: nebuladb-admin compact --force-l0 to trigger immediate background Tiered compaction. If continuous write throughput exceeds 50,000 IOPS, increase the MemTable threshold from the default 128 MB to 256 MB using NEBULA_MEMTABLE_SIZE=256MB to reduce write amplification.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 1]\nNebulaDB Storage Architecture: NebulaDB uses a two-tier Log-Structured Merge-tree storage layout called NovaTree. All inbound write operations are first appended to an append-only Write-Ahead Log (WAL) on dedicated NVMe storage with synchronous replication across three availability zones. The WAL guarantees zero data loss on node crashes before writes reach the in-memory write buffer.\n\n---\n\n[Source: nebuladb_operations.pdf | Page: 2]\nNetwork Security and Audit Logging: Internal cluster inter-node traffic operates strictly on TCP port 9443 enforcing TLS 1.3 mutual authentication (mTLS) with X.509 certificates. External client queries connect on port 8443. All DDL schema changes and administrative permission updates are logged to /var/log/nebuladb/audit.json.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 2]\nStarlight Consensus Protocol: Distributed replication in NebulaDB is coordinated by the Starlight Consensus engine, an optimized Raft implementation. The leader election timeout is 250 milliseconds with randomized jitter up to 100 milliseconds to avoid split-vote storms. Follower heartbeat intervals are configured at 50 milliseconds to detect network partitions rapidly.",
+        "faithfulness": {
+          "score": 1.0,
+          "explanation": "All factual claims in the generated answer are directly supported by the retrieved context."
+        },
+        "answer_relevance": {
+          "score": 1.0,
+          "explanation": "The answer directly addresses both parts of the question by providing the default MemTable threshold and the recommended adjustment for write throughput exceeding 50,000 IOPS."
+        },
+        "context_precision": {
+          "score": 1.0,
+          "explanation": "The retrieved context clearly states the default MemTable size threshold as 128 MB and specifies that it should be increased to 256 MB when write throughput exceeds 50,000 IOPS, directly answering the question."
+        },
+        "provider": "aicredits",
+        "model": "gpt-4o-mini",
+        "evaluated_at": "2026-12-02T10:09:26.893394+00:00",
+        "status": "ok",
+        "citation_valid": true
+      },
+      {
+        "question_id": "q12",
+        "question": "What network port is designated for internal cluster traffic and what dedicated NVMe disk size is required per node?",
+        "answer": "The network port designated for internal cluster traffic is TCP port 9443. Each node requires a dedicated NVMe disk size of 500 GB for data and WAL directories. \n\n[Source: Production Cluster Deployment Checklist | Note ID: cd857633-fa54-49f0-a935-4ff62ddbef08]  \n[Source: nebuladb_operations.pdf | Page: 2]",
+        "context": "[Note: Production Cluster Deployment Checklist | Note ID: cd857633-fa54-49f0-a935-4ff62ddbef08]\nTitle: Production Cluster Deployment Checklist\n\nMinimum deployment for development is 3 nodes, but production clusters require a minimum of 5 nodes for high availability across fault domains. Each node requires at least 16 vCPUs, 64 GB RAM, and a dedicated 500 GB NVMe volume for data and WAL directories. Ensure TCP port 9443 is open for internal Starlight consensus and port 8443 is open for client applications. Set the cluster name using NEBULA_CLUSTER_NAME.\n\n---\n\n[Source: nebuladb_operations.pdf | Page: 2]\nNetwork Security and Audit Logging: Internal cluster inter-node traffic operates strictly on TCP port 9443 enforcing TLS 1.3 mutual authentication (mTLS) with X.509 certificates. External client queries connect on port 8443. All DDL schema changes and administrative permission updates are logged to /var/log/nebuladb/audit.json.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 1]\nNebulaDB Storage Architecture: NebulaDB uses a two-tier Log-Structured Merge-tree storage layout called NovaTree. All inbound write operations are first appended to an append-only Write-Ahead Log (WAL) on dedicated NVMe storage with synchronous replication across three availability zones. The WAL guarantees zero data loss on node crashes before writes reach the in-memory write buffer.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 1]\nNovaTree MemTable and Compaction: Incoming writes reside in active MemTables. The default MemTable size threshold is 128 MB before being converted to immutable MemTables and flushed to disk as Level 0 SSTables. NovaTree employs Tiered compaction for Level 0 through Level 1 to accommodate heavy write bursts, while Level 2 and higher use Leveled compaction to minimize read amplification.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 2]\nQuorum and Split-Brain Protection: Starlight Consensus enforces strict majority quorum requiring (N/2) + 1 active nodes for all commit operations. In the event of a network partition, isolated minority partitions cannot elect a new leader and will reject all write requests with Error 503 QuorumUnavailable to prevent split-brain state.",
+        "faithfulness": {
+          "score": 1.0,
+          "explanation": "All factual claims in the generated answer are directly supported by the retrieved context."
+        },
+        "answer_relevance": {
+          "score": 1.0,
+          "explanation": "The answer directly addresses both parts of the user's question by providing the specific network port for internal cluster traffic and the required NVMe disk size per node."
+        },
+        "context_precision": {
+          "score": 1.0,
+          "explanation": "The retrieved context clearly specifies that TCP port 9443 is designated for internal cluster traffic and that each node requires a dedicated 500 GB NVMe disk, directly answering both parts of the question."
+        },
+        "provider": "aicredits",
+        "model": "gpt-4o-mini",
+        "evaluated_at": "2026-12-02T10:09:33.271684+00:00",
+        "status": "ok",
+        "citation_valid": true
+      },
+      {
+        "question_id": "q13",
+        "question": "What protocol authenticates internal cluster network communication and what is the validity duration for service account API tokens?",
+        "answer": "Internal cluster network communication is authenticated using TLS 1.3 mutual authentication (mTLS) with X.509 certificates [Source: nebuladb_operations.pdf | Page: 2]. Service account API tokens have a strict validity duration of 24 hours [Note: Role-Based Access Control and Service Accounts | Note ID: 4dbd1552-a7e5-422a-a744-b1320c50c593].",
+        "context": "[Source: nebuladb_operations.pdf | Page: 2]\nNetwork Security and Audit Logging: Internal cluster inter-node traffic operates strictly on TCP port 9443 enforcing TLS 1.3 mutual authentication (mTLS) with X.509 certificates. External client queries connect on port 8443. All DDL schema changes and administrative permission updates are logged to /var/log/nebuladb/audit.json.\n\n---\n\n[Note: Role-Based Access Control and Service Accounts | Note ID: 4dbd1552-a7e5-422a-a744-b1320c50c593]\nTitle: Role-Based Access Control and Service Accounts\n\nNebulaDB enforces four distinct RBAC role tiers: ClusterAdmin for cluster topology and node management, SchemaAdmin for DDL operations, DataWriter for CRUD mutations, and DataReader for read-only analytics. Application services must authenticate using scoped service account API tokens with a strict 24-hour expiration window. For emergency break-glass administrative access, the emergency-root certificate is stored in Vault with multi-party approval required.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 2]\nStarlight Consensus Protocol: Distributed replication in NebulaDB is coordinated by the Starlight Consensus engine, an optimized Raft implementation. The leader election timeout is 250 milliseconds with randomized jitter up to 100 milliseconds to avoid split-vote storms. Follower heartbeat intervals are configured at 50 milliseconds to detect network partitions rapidly.\n\n---\n\n[Note: Production Cluster Deployment Checklist | Note ID: cd857633-fa54-49f0-a935-4ff62ddbef08]\nTitle: Production Cluster Deployment Checklist\n\nMinimum deployment for development is 3 nodes, but production clusters require a minimum of 5 nodes for high availability across fault domains. Each node requires at least 16 vCPUs, 64 GB RAM, and a dedicated 500 GB NVMe volume for data and WAL directories. Ensure TCP port 9443 is open for internal Starlight consensus and port 8443 is open for client applications. Set the cluster name using NEBULA_CLUSTER_NAME.\n\n---\n\n[Source: nebuladb_operations.pdf | Page: 1]\nAutomated Backup and Snapshot Retention: NebulaDB takes hourly incremental point-in-time snapshots of SSTable metadata and WAL deltas to S3-compatible object storage. The backup retention policy retains hourly snapshots for 30 days and monthly aggregated snapshots for 365 days. Snapshots are encrypted before transfer using cluster KMS keys.",
+        "faithfulness": {
+          "score": 1.0,
+          "explanation": "All factual claims in the generated answer are directly supported by the retrieved context."
+        },
+        "answer_relevance": {
+          "score": 1.0,
+          "explanation": "The answer directly addresses both parts of the question by specifying the protocol used for internal cluster network communication (TLS 1.3 mutual authentication) and the validity duration for service account API tokens (24 hours)."
+        },
+        "context_precision": {
+          "score": 1.0,
+          "explanation": "The retrieved context provides clear information about the protocol used for internal cluster network communication (mTLS with X.509 certificates) and specifies that service account API tokens have a strict 24-hour expiration window, directly answering both parts of the question."
+        },
+        "provider": "aicredits",
+        "model": "gpt-4o-mini",
+        "evaluated_at": "2026-12-02T10:09:40.252366+00:00",
+        "status": "ok",
+        "citation_valid": true
+      },
+      {
+        "question_id": "q14",
+        "question": "How does NebulaDB ensure write durability across availability zones and what local drive is required for deployment?",
+        "answer": "NebulaDB ensures write durability across availability zones by using a Write-Ahead Log (WAL) that is appended to an append-only storage on dedicated NVMe drives, with synchronous replication across three availability zones. This setup guarantees zero data loss on node crashes before writes reach the in-memory write buffer [Source: nebuladb_architecture.pdf | Page: 1].\n\nFor deployment, each node requires a dedicated 500 GB NVMe volume for data and WAL directories [Note: Production Cluster Deployment Checklist | Note ID: cd857633-fa54-49f0-a935-4ff62ddbef08].",
+        "context": "[Source: nebuladb_architecture.pdf | Page: 1]\nNebulaDB Storage Architecture: NebulaDB uses a two-tier Log-Structured Merge-tree storage layout called NovaTree. All inbound write operations are first appended to an append-only Write-Ahead Log (WAL) on dedicated NVMe storage with synchronous replication across three availability zones. The WAL guarantees zero data loss on node crashes before writes reach the in-memory write buffer.\n\n---\n\n[Note: Production Cluster Deployment Checklist | Note ID: cd857633-fa54-49f0-a935-4ff62ddbef08]\nTitle: Production Cluster Deployment Checklist\n\nMinimum deployment for development is 3 nodes, but production clusters require a minimum of 5 nodes for high availability across fault domains. Each node requires at least 16 vCPUs, 64 GB RAM, and a dedicated 500 GB NVMe volume for data and WAL directories. Ensure TCP port 9443 is open for internal Starlight consensus and port 8443 is open for client applications. Set the cluster name using NEBULA_CLUSTER_NAME.\n\n---\n\n[Note: Compaction Tuning & Incident Playbook | Note ID: f9ab8e5a-60ae-445b-abfe-2c617720b709]\nTitle: Compaction Tuning & Incident Playbook\n\nDuring heavy sustained write spikes, Level 0 SSTable compaction lag can trigger write stalls and increased disk usage. When Level 0 SSTable count exceeds 20 files, execute the manual compaction command: nebuladb-admin compact --force-l0 to trigger immediate background Tiered compaction. If continuous write throughput exceeds 50,000 IOPS, increase the MemTable threshold from the default 128 MB to 256 MB using NEBULA_MEMTABLE_SIZE=256MB to reduce write amplification.\n\n---\n\n[Source: nebuladb_operations.pdf | Page: 1]\nAutomated Backup and Snapshot Retention: NebulaDB takes hourly incremental point-in-time snapshots of SSTable metadata and WAL deltas to S3-compatible object storage. The backup retention policy retains hourly snapshots for 30 days and monthly aggregated snapshots for 365 days. Snapshots are encrypted before transfer using cluster KMS keys.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 1]\nNovaTree MemTable and Compaction: Incoming writes reside in active MemTables. The default MemTable size threshold is 128 MB before being converted to immutable MemTables and flushed to disk as Level 0 SSTables. NovaTree employs Tiered compaction for Level 0 through Level 1 to accommodate heavy write bursts, while Level 2 and higher use Leveled compaction to minimize read amplification.",
+        "faithfulness": {
+          "score": 1.0,
+          "explanation": "All factual claims in the generated answer are directly supported by the retrieved context."
+        },
+        "answer_relevance": {
+          "score": 1.0,
+          "explanation": "The answer directly addresses both aspects of the question: it explains how NebulaDB ensures write durability across availability zones and specifies the local drive requirement for deployment."
+        },
+        "context_precision": {
+          "score": 1.0,
+          "explanation": "The retrieved context clearly explains how NebulaDB ensures write durability through the use of a Write-Ahead Log (WAL) with synchronous replication across availability zones, and it specifies the requirement for a dedicated 500 GB NVMe volume for deployment."
+        },
+        "provider": "aicredits",
+        "model": "gpt-4o-mini",
+        "evaluated_at": "2026-12-02T10:09:46.576229+00:00",
+        "status": "ok",
+        "citation_valid": true
+      },
+      {
+        "question_id": "q15",
+        "question": "What quorum condition is required to prevent split-brain state, and where is the emergency break-glass root certificate stored?",
+        "answer": "The quorum condition required to prevent split-brain state is a strict majority quorum, which requires (N/2) + 1 active nodes for all commit operations. In the event of a network partition, isolated minority partitions cannot elect a new leader and will reject all write requests with Error 503 QuorumUnavailable to prevent split-brain state [Source: nebuladb_architecture.pdf | Page: 2].\n\nThe emergency break-glass root certificate is stored in Vault, with multi-party approval required for access [Note: Role-Based Access Control and Service Accounts | Note ID: 4dbd1552-a7e5-422a-a744-b1320c50c593].",
+        "context": "[Source: nebuladb_architecture.pdf | Page: 2]\nQuorum and Split-Brain Protection: Starlight Consensus enforces strict majority quorum requiring (N/2) + 1 active nodes for all commit operations. In the event of a network partition, isolated minority partitions cannot elect a new leader and will reject all write requests with Error 503 QuorumUnavailable to prevent split-brain state.\n\n---\n\n[Note: Role-Based Access Control and Service Accounts | Note ID: 4dbd1552-a7e5-422a-a744-b1320c50c593]\nTitle: Role-Based Access Control and Service Accounts\n\nNebulaDB enforces four distinct RBAC role tiers: ClusterAdmin for cluster topology and node management, SchemaAdmin for DDL operations, DataWriter for CRUD mutations, and DataReader for read-only analytics. Application services must authenticate using scoped service account API tokens with a strict 24-hour expiration window. For emergency break-glass administrative access, the emergency-root certificate is stored in Vault with multi-party approval required.\n\n---\n\n[Source: nebuladb_operations.pdf | Page: 1]\nDisaster Recovery and Restoration: Fast disaster recovery uses snapshot hydration with parallel chunk downloading across 8 concurrent streams. The disaster recovery service guarantees a maximum Recovery Time Objective (RTO) of 15 minutes and a maximum Recovery Point Objective (RPO) of 5 minutes during unrecoverable zone loss.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 1]\nNebulaDB Storage Architecture: NebulaDB uses a two-tier Log-Structured Merge-tree storage layout called NovaTree. All inbound write operations are first appended to an append-only Write-Ahead Log (WAL) on dedicated NVMe storage with synchronous replication across three availability zones. The WAL guarantees zero data loss on node crashes before writes reach the in-memory write buffer.\n\n---\n\n[Source: nebuladb_architecture.pdf | Page: 1]\nNovaTree MemTable and Compaction: Incoming writes reside in active MemTables. The default MemTable size threshold is 128 MB before being converted to immutable MemTables and flushed to disk as Level 0 SSTables. NovaTree employs Tiered compaction for Level 0 through Level 1 to accommodate heavy write bursts, while Level 2 and higher use Leveled compaction to minimize read amplification.",
+        "faithfulness": {
+          "score": 1.0,
+          "explanation": "All factual claims in the generated answer are directly supported by the retrieved context."
+        },
+        "answer_relevance": {
+          "score": 1.0,
+          "explanation": "The answer directly addresses both parts of the user's question regarding the quorum condition to prevent split-brain state and the storage of the emergency break-glass root certificate."
+        },
+        "context_precision": {
+          "score": 1.0,
+          "explanation": "The retrieved context provides a clear explanation of the quorum condition required to prevent split-brain state, stating that a strict majority quorum of (N/2) + 1 active nodes is necessary. Additionally, it specifies that the emergency break-glass root certificate is stored in Vault, fulfilling both parts of the question."
+        },
+        "provider": "aicredits",
+        "model": "gpt-4o-mini",
+        "evaluated_at": "2026-12-02T10:09:54.015705+00:00",
+        "status": "ok",
+        "citation_valid": true
+      }
+    ]
+  },
+  "limitations": [
+    "Small synthetic NebulaDB corpus (10 pre-chunked PDF passages + 3 note passages = 13 vectors total).",
+    "Evaluation corpus uses pre-chunked passages rather than end-to-end pypdf extraction of binary PDFs.",
+    "Precision@K uses fixed K in the denominator (relevant_retrieved / K), capping max precision at expected_count / K (53.33% @ K=3, 32.00% @ K=5).",
+    "No-context fallback is deterministic only on empty chunks or empty context; irrelevant non-empty chunks still reach the LLM.",
+    "Prompt-based abstention is not guaranteed across all unanswerable queries or models; no similarity threshold is applied without calibration.",
+    "Inline text-span citation verification is unsupported; citation validation verifies metadata membership against retrieved chunks."
+  ]
+}

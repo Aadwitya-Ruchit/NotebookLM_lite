@@ -1,18 +1,11 @@
-"""Deterministic metadata citation validator for Day 17 RAG evaluation.
-
-Scope & Limitation:
-- Validates structured metadata citations (`SourceReference` / `ChatResponse.sources`)
-  against the chunks actually retrieved by the Retriever.
-- Inline citation markers inside generated LLM text (e.g. `[Source: ... | Page: ...]`)
-  are NOT currently parsed or exposed by `ChatService`; therefore, inline citation
-  validation is out of scope for deterministic metadata validation.
-"""
+"""Deterministic metadata and inline citation validator for RAG evaluation."""
 
 from typing import Any
 
+from app.rag.citation_validator import validate_inline_citations
 from app.schemas.chat import SourceReference
 
-INLINE_CITATION_VALIDATION_SUPPORTED = False
+INLINE_CITATION_VALIDATION_SUPPORTED = True
 
 
 def normalize_citation(citation: SourceReference | dict[str, Any]) -> SourceReference:
@@ -54,6 +47,7 @@ def validate_citations(
     retrieved_chunks: list[dict[str, Any]],
     *,
     allow_duplicates: bool = False,
+    answer_text: str | None = None,
 ) -> dict[str, Any]:
     """Validate returned citation metadata against retrieved chunks.
 
@@ -147,6 +141,14 @@ def validate_citations(
         seen_keys.add(key)
         valid_citations.append(ref)
 
+    inline_result = (
+        validate_inline_citations(answer_text, retrieved_chunks)
+        if answer_text is not None
+        else None
+    )
+    if inline_result is not None and not inline_result["is_valid"]:
+        errors.extend(inline_result["errors"])
+
     return {
         "is_valid": len(errors) == 0,
         "total_citations": len(citations),
@@ -158,4 +160,5 @@ def validate_citations(
         "duplicate_citations": duplicate_citations,
         "errors": errors,
         "inline_validation_supported": INLINE_CITATION_VALIDATION_SUPPORTED,
+        "inline_validation": inline_result,
     }

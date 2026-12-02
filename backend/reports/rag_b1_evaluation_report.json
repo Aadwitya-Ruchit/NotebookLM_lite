@@ -1,0 +1,1333 @@
+{
+  "generated_at": "2026-12-02T11:21:04.372734+00:00",
+  "selected_threshold": 0.3,
+  "before_retrieval": {
+    "dataset_total": 18,
+    "answerable_count": 15,
+    "unanswerable_count": 3,
+    "overall_metrics": {
+      "3": {
+        "hit_rate": 1.0,
+        "recall": 1.0,
+        "precision": 0.5333333333333333,
+        "mrr": 1.0,
+        "question_count": 15
+      },
+      "5": {
+        "hit_rate": 1.0,
+        "recall": 1.0,
+        "precision": 0.32000000000000006,
+        "mrr": 1.0,
+        "question_count": 15
+      }
+    },
+    "unanswerable_stats": {
+      "total": 3,
+      "zero_chunks": 0,
+      "with_chunks": 3
+    },
+    "per_question_results": {
+      "q01": {
+        "question_id": "q01",
+        "category": "direct_factual",
+        "question": "What is the default MemTable size threshold in NebulaDB before flushing to Level 0 SSTables?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.3333333333333333,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 3,
+            "relevant_count": 1
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.2,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 5,
+            "relevant_count": 1
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q02": {
+        "question_id": "q02",
+        "category": "direct_factual",
+        "question": "What is the follower heartbeat interval configured in the Starlight Consensus protocol?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.3333333333333333,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 3,
+            "relevant_count": 1
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.2,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 5,
+            "relevant_count": 1
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q03": {
+        "question_id": "q03",
+        "category": "direct_factual",
+        "question": "What are the guaranteed Recovery Time Objective (RTO) and Recovery Point Objective (RPO) during disaster recovery?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.3333333333333333,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 3,
+            "relevant_count": 1
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.2,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 5,
+            "relevant_count": 1
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q04": {
+        "question_id": "q04",
+        "category": "multiple_chunks",
+        "question": "How does NebulaDB execute columnar queries and what graph index parameters configure its vector search?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 3,
+            "relevant_count": 2
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.4,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 5,
+            "relevant_count": 2
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q05": {
+        "question_id": "q05",
+        "category": "multiple_chunks",
+        "question": "What encryption algorithm protects data at rest and how is internal network traffic secured between nodes?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 3,
+            "relevant_count": 2
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.4,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 5,
+            "relevant_count": 2
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q06": {
+        "question_id": "q06",
+        "category": "multiple_pdf_pages",
+        "question": "What distributed consensus protocol is used by NebulaDB and how frequently are automated snapshots taken?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 3,
+            "relevant_count": 2
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.4,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 5,
+            "relevant_count": 2
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q07": {
+        "question_id": "q07",
+        "category": "multiple_pdf_pages",
+        "question": "What storage layout handles inbound writes and what encryption standard protects SSTables on disk?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 3,
+            "relevant_count": 2
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.4,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 5,
+            "relevant_count": 2
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q08": {
+        "question_id": "q08",
+        "category": "note_only",
+        "question": "What administrative command forces an immediate Level 0 SSTable compaction during write stalls?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.3333333333333333,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 3,
+            "relevant_count": 1
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.2,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 5,
+            "relevant_count": 1
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q09": {
+        "question_id": "q09",
+        "category": "note_only",
+        "question": "What are the recommended node count and hardware resource specifications for a production NebulaDB cluster?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.3333333333333333,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 3,
+            "relevant_count": 1
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.2,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 5,
+            "relevant_count": 1
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q10": {
+        "question_id": "q10",
+        "category": "note_only",
+        "question": "What are the four role tiers in NebulaDB's role-based access control system?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.3333333333333333,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 3,
+            "relevant_count": 1
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.2,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 5,
+            "relevant_count": 1
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q11": {
+        "question_id": "q11",
+        "category": "mixed_pdf_and_note",
+        "question": "What is the default MemTable threshold in NebulaDB and what should it be adjusted to when write throughput exceeds 50,000 IOPS?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 3,
+            "relevant_count": 2
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.4,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 5,
+            "relevant_count": 2
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q12": {
+        "question_id": "q12",
+        "category": "mixed_pdf_and_note",
+        "question": "What network port is designated for internal cluster traffic and what dedicated NVMe disk size is required per node?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 3,
+            "relevant_count": 2
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.4,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 5,
+            "relevant_count": 2
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q13": {
+        "question_id": "q13",
+        "category": "mixed_pdf_and_note",
+        "question": "What protocol authenticates internal cluster network communication and what is the validity duration for service account API tokens?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 3,
+            "relevant_count": 2
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.4,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 5,
+            "relevant_count": 2
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q14": {
+        "question_id": "q14",
+        "category": "multiple_relevant_chunks",
+        "question": "How does NebulaDB ensure write durability across availability zones and what local drive is required for deployment?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 3,
+            "relevant_count": 2
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.4,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 5,
+            "relevant_count": 2
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q15": {
+        "question_id": "q15",
+        "category": "multiple_relevant_chunks",
+        "question": "What quorum condition is required to prevent split-brain state, and where is the emergency break-glass root certificate stored?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 3,
+            "relevant_count": 2
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.4,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 5,
+            "relevant_count": 2
+          }
+        },
+        "retrieved_count": 5
+      }
+    }
+  },
+  "after_retrieval": {
+    "dataset_total": 18,
+    "answerable_count": 15,
+    "unanswerable_count": 3,
+    "overall_metrics": {
+      "3": {
+        "hit_rate": 1.0,
+        "recall": 1.0,
+        "precision": 0.5333333333333333,
+        "mrr": 1.0,
+        "question_count": 15
+      },
+      "5": {
+        "hit_rate": 1.0,
+        "recall": 1.0,
+        "precision": 0.32000000000000006,
+        "mrr": 1.0,
+        "question_count": 15
+      }
+    },
+    "unanswerable_stats": {
+      "total": 3,
+      "zero_chunks": 0,
+      "with_chunks": 3
+    },
+    "per_question_results": {
+      "q01": {
+        "question_id": "q01",
+        "category": "direct_factual",
+        "question": "What is the default MemTable size threshold in NebulaDB before flushing to Level 0 SSTables?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.3333333333333333,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 3,
+            "relevant_count": 1
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.2,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 5,
+            "relevant_count": 1
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q02": {
+        "question_id": "q02",
+        "category": "direct_factual",
+        "question": "What is the follower heartbeat interval configured in the Starlight Consensus protocol?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.3333333333333333,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 3,
+            "relevant_count": 1
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.2,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 5,
+            "relevant_count": 1
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q03": {
+        "question_id": "q03",
+        "category": "direct_factual",
+        "question": "What are the guaranteed Recovery Time Objective (RTO) and Recovery Point Objective (RPO) during disaster recovery?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.3333333333333333,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 1,
+            "relevant_count": 1
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.2,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 1,
+            "relevant_count": 1
+          }
+        },
+        "retrieved_count": 1
+      },
+      "q04": {
+        "question_id": "q04",
+        "category": "multiple_chunks",
+        "question": "How does NebulaDB execute columnar queries and what graph index parameters configure its vector search?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 3,
+            "relevant_count": 2
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.4,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 5,
+            "relevant_count": 2
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q05": {
+        "question_id": "q05",
+        "category": "multiple_chunks",
+        "question": "What encryption algorithm protects data at rest and how is internal network traffic secured between nodes?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 2,
+            "relevant_count": 2
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.4,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 2,
+            "relevant_count": 2
+          }
+        },
+        "retrieved_count": 2
+      },
+      "q06": {
+        "question_id": "q06",
+        "category": "multiple_pdf_pages",
+        "question": "What distributed consensus protocol is used by NebulaDB and how frequently are automated snapshots taken?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 3,
+            "relevant_count": 2
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.4,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 5,
+            "relevant_count": 2
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q07": {
+        "question_id": "q07",
+        "category": "multiple_pdf_pages",
+        "question": "What storage layout handles inbound writes and what encryption standard protects SSTables on disk?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 3,
+            "relevant_count": 2
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.4,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 5,
+            "relevant_count": 2
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q08": {
+        "question_id": "q08",
+        "category": "note_only",
+        "question": "What administrative command forces an immediate Level 0 SSTable compaction during write stalls?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.3333333333333333,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 3,
+            "relevant_count": 1
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.2,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 4,
+            "relevant_count": 1
+          }
+        },
+        "retrieved_count": 4
+      },
+      "q09": {
+        "question_id": "q09",
+        "category": "note_only",
+        "question": "What are the recommended node count and hardware resource specifications for a production NebulaDB cluster?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.3333333333333333,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 3,
+            "relevant_count": 1
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.2,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 5,
+            "relevant_count": 1
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q10": {
+        "question_id": "q10",
+        "category": "note_only",
+        "question": "What are the four role tiers in NebulaDB's role-based access control system?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.3333333333333333,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 3,
+            "relevant_count": 1
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.2,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 1,
+            "retrieved_count": 5,
+            "relevant_count": 1
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q11": {
+        "question_id": "q11",
+        "category": "mixed_pdf_and_note",
+        "question": "What is the default MemTable threshold in NebulaDB and what should it be adjusted to when write throughput exceeds 50,000 IOPS?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 3,
+            "relevant_count": 2
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.4,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 5,
+            "relevant_count": 2
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q12": {
+        "question_id": "q12",
+        "category": "mixed_pdf_and_note",
+        "question": "What network port is designated for internal cluster traffic and what dedicated NVMe disk size is required per node?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 3,
+            "relevant_count": 2
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.4,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 4,
+            "relevant_count": 2
+          }
+        },
+        "retrieved_count": 4
+      },
+      "q13": {
+        "question_id": "q13",
+        "category": "mixed_pdf_and_note",
+        "question": "What protocol authenticates internal cluster network communication and what is the validity duration for service account API tokens?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 3,
+            "relevant_count": 2
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.4,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 3,
+            "relevant_count": 2
+          }
+        },
+        "retrieved_count": 3
+      },
+      "q14": {
+        "question_id": "q14",
+        "category": "multiple_relevant_chunks",
+        "question": "How does NebulaDB ensure write durability across availability zones and what local drive is required for deployment?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 3,
+            "relevant_count": 2
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.4,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 5,
+            "relevant_count": 2
+          }
+        },
+        "retrieved_count": 5
+      },
+      "q15": {
+        "question_id": "q15",
+        "category": "multiple_relevant_chunks",
+        "question": "What quorum condition is required to prevent split-brain state, and where is the emergency break-glass root certificate stored?",
+        "metrics": {
+          "3": {
+            "k": 3,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 2,
+            "relevant_count": 2
+          },
+          "5": {
+            "k": 5,
+            "hit": 1.0,
+            "recall": 1.0,
+            "precision": 0.4,
+            "reciprocal_rank": 1.0,
+            "first_relevant_rank": 1,
+            "expected_count": 2,
+            "retrieved_count": 2,
+            "relevant_count": 2
+          }
+        },
+        "retrieved_count": 2
+      }
+    }
+  },
+  "threshold_sweep": [
+    {
+      "threshold": 0.0,
+      "k3": {
+        "hit_rate": 1.0,
+        "recall": 1.0,
+        "precision": 0.5333333333333333,
+        "mrr": 1.0,
+        "question_count": 15
+      },
+      "k5": {
+        "hit_rate": 1.0,
+        "recall": 1.0,
+        "precision": 0.32000000000000006,
+        "mrr": 1.0,
+        "question_count": 15
+      },
+      "answerable_chunks_retained": 75,
+      "answerable_hit_failures": [],
+      "answerable_recall_drops": [],
+      "unanswerable_abstained": 0,
+      "unanswerable_total": 3
+    },
+    {
+      "threshold": 0.25,
+      "k3": {
+        "hit_rate": 1.0,
+        "recall": 1.0,
+        "precision": 0.5333333333333333,
+        "mrr": 1.0,
+        "question_count": 15
+      },
+      "k5": {
+        "hit_rate": 1.0,
+        "recall": 1.0,
+        "precision": 0.32000000000000006,
+        "mrr": 1.0,
+        "question_count": 15
+      },
+      "answerable_chunks_retained": 66,
+      "answerable_hit_failures": [],
+      "answerable_recall_drops": [],
+      "unanswerable_abstained": 0,
+      "unanswerable_total": 3
+    },
+    {
+      "threshold": 0.3,
+      "k3": {
+        "hit_rate": 1.0,
+        "recall": 1.0,
+        "precision": 0.5333333333333333,
+        "mrr": 1.0,
+        "question_count": 15
+      },
+      "k5": {
+        "hit_rate": 1.0,
+        "recall": 1.0,
+        "precision": 0.32000000000000006,
+        "mrr": 1.0,
+        "question_count": 15
+      },
+      "answerable_chunks_retained": 61,
+      "answerable_hit_failures": [],
+      "answerable_recall_drops": [],
+      "unanswerable_abstained": 0,
+      "unanswerable_total": 3
+    },
+    {
+      "threshold": 0.35,
+      "k3": {
+        "hit_rate": 1.0,
+        "recall": 0.9666666666666667,
+        "precision": 0.5111111111111111,
+        "mrr": 1.0,
+        "question_count": 15
+      },
+      "k5": {
+        "hit_rate": 1.0,
+        "recall": 0.9666666666666667,
+        "precision": 0.3066666666666667,
+        "mrr": 1.0,
+        "question_count": 15
+      },
+      "answerable_chunks_retained": 54,
+      "answerable_hit_failures": [],
+      "answerable_recall_drops": [
+        "q15"
+      ],
+      "unanswerable_abstained": 0,
+      "unanswerable_total": 3
+    },
+    {
+      "threshold": 0.4,
+      "k3": {
+        "hit_rate": 1.0,
+        "recall": 0.9333333333333333,
+        "precision": 0.4888888888888889,
+        "mrr": 1.0,
+        "question_count": 15
+      },
+      "k5": {
+        "hit_rate": 1.0,
+        "recall": 0.9333333333333333,
+        "precision": 0.29333333333333333,
+        "mrr": 1.0,
+        "question_count": 15
+      },
+      "answerable_chunks_retained": 48,
+      "answerable_hit_failures": [],
+      "answerable_recall_drops": [
+        "q05",
+        "q15"
+      ],
+      "unanswerable_abstained": 0,
+      "unanswerable_total": 3
+    },
+    {
+      "threshold": 0.42,
+      "k3": {
+        "hit_rate": 1.0,
+        "recall": 0.9,
+        "precision": 0.4666666666666667,
+        "mrr": 1.0,
+        "question_count": 15
+      },
+      "k5": {
+        "hit_rate": 1.0,
+        "recall": 0.9,
+        "precision": 0.28,
+        "mrr": 1.0,
+        "question_count": 15
+      },
+      "answerable_chunks_retained": 45,
+      "answerable_hit_failures": [],
+      "answerable_recall_drops": [
+        "q05",
+        "q13",
+        "q15"
+      ],
+      "unanswerable_abstained": 1,
+      "unanswerable_total": 3
+    },
+    {
+      "threshold": 0.45,
+      "k3": {
+        "hit_rate": 0.9333333333333333,
+        "recall": 0.8,
+        "precision": 0.4,
+        "mrr": 0.9333333333333333,
+        "question_count": 15
+      },
+      "k5": {
+        "hit_rate": 0.9333333333333333,
+        "recall": 0.8,
+        "precision": 0.24000000000000002,
+        "mrr": 0.9333333333333333,
+        "question_count": 15
+      },
+      "answerable_chunks_retained": 35,
+      "answerable_hit_failures": [
+        "q05"
+      ],
+      "answerable_recall_drops": [
+        "q05",
+        "q07",
+        "q12",
+        "q13",
+        "q15"
+      ],
+      "unanswerable_abstained": 1,
+      "unanswerable_total": 3
+    },
+    {
+      "threshold": 0.5,
+      "k3": {
+        "hit_rate": 0.8,
+        "recall": 0.7,
+        "precision": 0.3333333333333333,
+        "mrr": 0.8,
+        "question_count": 15
+      },
+      "k5": {
+        "hit_rate": 0.8,
+        "recall": 0.7,
+        "precision": 0.2,
+        "mrr": 0.8,
+        "question_count": 15
+      },
+      "answerable_chunks_retained": 26,
+      "answerable_hit_failures": [
+        "q05",
+        "q13",
+        "q15"
+      ],
+      "answerable_recall_drops": [
+        "q04",
+        "q05",
+        "q07",
+        "q12",
+        "q13",
+        "q15"
+      ],
+      "unanswerable_abstained": 1,
+      "unanswerable_total": 3
+    },
+    {
+      "threshold": 0.55,
+      "k3": {
+        "hit_rate": 0.7333333333333333,
+        "recall": 0.6666666666666666,
+        "precision": 0.31111111111111106,
+        "mrr": 0.7333333333333333,
+        "question_count": 15
+      },
+      "k5": {
+        "hit_rate": 0.7333333333333333,
+        "recall": 0.6666666666666666,
+        "precision": 0.18666666666666668,
+        "mrr": 0.7333333333333333,
+        "question_count": 15
+      },
+      "answerable_chunks_retained": 18,
+      "answerable_hit_failures": [
+        "q05",
+        "q07",
+        "q13",
+        "q15"
+      ],
+      "answerable_recall_drops": [
+        "q04",
+        "q05",
+        "q07",
+        "q12",
+        "q13",
+        "q15"
+      ],
+      "unanswerable_abstained": 3,
+      "unanswerable_total": 3
+    }
+  ],
+  "saved_llm_inline_citation_audit": {
+    "source_report": "reports/rag_evaluation_report.json",
+    "source_evaluated_at": "2026-12-02T10:09:54.015705+00:00",
+    "total": 15,
+    "passed": 14,
+    "failed": 1,
+    "records": [
+      {
+        "question_id": "q01",
+        "is_valid": true,
+        "citation_count": 1,
+        "valid_citation_count": 1,
+        "failure_categories": [],
+        "errors": []
+      },
+      {
+        "question_id": "q02",
+        "is_valid": true,
+        "citation_count": 1,
+        "valid_citation_count": 1,
+        "failure_categories": [],
+        "errors": []
+      },
+      {
+        "question_id": "q03",
+        "is_valid": true,
+        "citation_count": 1,
+        "valid_citation_count": 1,
+        "failure_categories": [],
+        "errors": []
+      },
+      {
+        "question_id": "q04",
+        "is_valid": true,
+        "citation_count": 2,
+        "valid_citation_count": 2,
+        "failure_categories": [],
+        "errors": []
+      },
+      {
+        "question_id": "q05",
+        "is_valid": true,
+        "citation_count": 1,
+        "valid_citation_count": 1,
+        "failure_categories": [],
+        "errors": []
+      },
+      {
+        "question_id": "q06",
+        "is_valid": true,
+        "citation_count": 2,
+        "valid_citation_count": 2,
+        "failure_categories": [],
+        "errors": []
+      },
+      {
+        "question_id": "q07",
+        "is_valid": true,
+        "citation_count": 2,
+        "valid_citation_count": 2,
+        "failure_categories": [],
+        "errors": []
+      },
+      {
+        "question_id": "q08",
+        "is_valid": true,
+        "citation_count": 1,
+        "valid_citation_count": 1,
+        "failure_categories": [],
+        "errors": []
+      },
+      {
+        "question_id": "q09",
+        "is_valid": true,
+        "citation_count": 1,
+        "valid_citation_count": 1,
+        "failure_categories": [],
+        "errors": []
+      },
+      {
+        "question_id": "q10",
+        "is_valid": true,
+        "citation_count": 1,
+        "valid_citation_count": 1,
+        "failure_categories": [],
+        "errors": []
+      },
+      {
+        "question_id": "q11",
+        "is_valid": true,
+        "citation_count": 2,
+        "valid_citation_count": 2,
+        "failure_categories": [],
+        "errors": []
+      },
+      {
+        "question_id": "q12",
+        "is_valid": false,
+        "citation_count": 2,
+        "valid_citation_count": 1,
+        "failure_categories": [
+          "invalid_source_reference"
+        ],
+        "errors": [
+          "Malformed citation marker: [Source: Production Cluster Deployment Checklist | Note ID: cd857633-fa54-49f0-a935-4ff62ddbef08]"
+        ]
+      },
+      {
+        "question_id": "q13",
+        "is_valid": true,
+        "citation_count": 2,
+        "valid_citation_count": 2,
+        "failure_categories": [],
+        "errors": []
+      },
+      {
+        "question_id": "q14",
+        "is_valid": true,
+        "citation_count": 2,
+        "valid_citation_count": 2,
+        "failure_categories": [],
+        "errors": []
+      },
+      {
+        "question_id": "q15",
+        "is_valid": true,
+        "citation_count": 2,
+        "valid_citation_count": 2,
+        "failure_categories": [],
+        "errors": []
+      }
+    ]
+  }
+}

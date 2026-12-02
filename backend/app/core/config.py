@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     SECRET_KEY: str = ""
     QDRANT_URL: str = "http://localhost:6333"
     QDRANT_COLLECTION: str = "rag_notebook_chunks"
+    # Calibrated noise floor for all-MiniLM-L6-v2 cosine search (0.30 preserves 100% recall on golden set; set None to disable)
+    RETRIEVAL_SCORE_THRESHOLD: float | None = 0.30
     ADMIN_EMAIL: str = "admin@example.com"
 
     # Provider-independent LLM configuration

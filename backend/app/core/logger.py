@@ -1,9 +1,35 @@
 import json
 import logging
+import re
 from datetime import datetime, timezone
 from typing import Any
 
 from app.core.correlation import RequestIdFilter, get_endpoint, get_request_id
+
+_SECRET_PATTERNS = (
+    (re.compile(r"(Bearer\s+)[A-Za-z0-9\-._~+/]+=*", re.IGNORECASE), r"\1[REDACTED]"),
+    (re.compile(r"://([^:\s/@]+):([^@\s/]+)@"), r"://\1:[REDACTED]@"),
+    (re.compile(r"\b(?:sk|pk|api)[_-]?[A-Za-z0-9]{16,}\b"), "[REDACTED]"),
+    (re.compile(r"((?:api[_-]?key|password|secret|token|authorization)\s*[=:]\s*)([^\s,;\"']+)", re.IGNORECASE), r"\1[REDACTED]"),
+)
+_SENSITIVE_KEY_NAMES = {"password", "hashed_password", "api_key", "secret", "secret_key", "authorization", "token", "access_token"}
+
+
+def redact_secrets(value: Any) -> Any:
+    """Recursively mask credentials, Bearer tokens, and DB passwords in log values."""
+    if isinstance(value, str):
+        redacted = value
+        for pattern, replacement in _SECRET_PATTERNS:
+            redacted = pattern.sub(replacement, redacted)
+        return redacted
+    if isinstance(value, dict):
+        return {
+            k: ("[REDACTED]" if str(k).lower() in _SENSITIVE_KEY_NAMES else redact_secrets(v))
+            for k, v in value.items()
+        }
+    if isinstance(value, list):
+        return [redact_secrets(v) for v in value]
+    return value
 
 RESERVED_FIELDS = {
     # Core event and structured logging fields
@@ -96,13 +122,13 @@ class JSONFormatter(logging.Formatter):
                 if isinstance(status_code, int) and "status_code" not in parsed_payload:
                     parsed_payload["status_code"] = status_code
 
-            return json.dumps(parsed_payload, default=str)
+            return json.dumps(redact_secrets(parsed_payload), default=str)
 
         log_entry: dict[str, Any] = {
             "timestamp": datetime.fromtimestamp(record.created, tz=timezone.utc).isoformat(),
             "level": record.levelname,
             "logger": record.name,
-            "message": msg,
+            "message": redact_secrets(msg),
             "request_id": req_id,
         }
         if actual_endpoint:
@@ -127,6 +153,7 @@ class JSONFormatter(logging.Formatter):
 
         extra_meta = getattr(record, "metadata", None)
         if isinstance(extra_meta, dict):
+            extra_meta = redact_secrets(extra_meta)
             for k, v in extra_meta.items():
                 if k not in RESERVED_FIELDS and k not in log_entry:
                     log_entry[k] = v
@@ -159,6 +186,7 @@ def log_event(
     """Emit a structured event log."""
     combined_meta = dict(metadata or {})
     combined_meta.update(kwargs)
+    combined_meta = redact_secrets(combined_meta)
 
     req_id = get_request_id() or "-"
     nb_id = str(notebook_id) if notebook_id is not None else None

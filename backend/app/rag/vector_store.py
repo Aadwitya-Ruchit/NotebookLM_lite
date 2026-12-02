@@ -241,6 +241,7 @@ class VectorStore:
         user_id: UUID,
         notebook_id: UUID,
         limit: int = 5,
+        score_threshold: float | None = None,
     ) -> list[models.ScoredPoint]:
         """Retrieve chunks strictly scoped to the authenticated user and notebook."""
         if not user_id or not notebook_id:
@@ -255,6 +256,15 @@ class VectorStore:
 
         if limit <= 0:
             raise ValueError("limit must be greater than zero.")
+
+        if score_threshold is not None:
+            if (
+                isinstance(score_threshold, bool)
+                or not isinstance(score_threshold, (int, float))
+                or not 0.0 <= float(score_threshold) <= 1.0
+            ):
+                raise ValueError("score_threshold must be between 0.0 and 1.0.")
+            score_threshold = float(score_threshold)
 
         if not self.client.collection_exists(self.collection_name):
             return []
@@ -277,6 +287,7 @@ class VectorStore:
             query=query_vector,
             query_filter=tenant_filter,
             limit=limit,
+            score_threshold=score_threshold,
             with_payload=True,
         )
 

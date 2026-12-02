@@ -445,3 +445,58 @@ def test_delete_note_chunks():
     finally:
         store.client.delete_collection(store.collection_name)
         store.close()
+
+
+def test_vector_store_score_threshold_filtering_and_validation():
+    store = VectorStore(
+        url="http://localhost:6333",
+        collection_name=f"test_thresh_{uuid4().hex}",
+        vector_size=3,
+    )
+    user_id = uuid4()
+    notebook_id = uuid4()
+    source_id = uuid4()
+
+    try:
+        store.ensure_collection()
+        store.upsert_chunks(
+            vectors=[[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]],
+            payloads=[
+                {"text": "Relevant exact match", "page": 1, "chunk_index": 0},
+                {"text": "Orthogonal irrelevant match", "page": 2, "chunk_index": 1},
+            ],
+            user_id=user_id,
+            notebook_id=notebook_id,
+            source_id=source_id,
+        )
+
+        filtered = store.search(
+            query_vector=[1.0, 0.0, 0.0],
+            user_id=user_id,
+            notebook_id=notebook_id,
+            limit=5,
+            score_threshold=0.30,
+        )
+        assert len(filtered) == 1
+        assert filtered[0].payload["text"] == "Relevant exact match"
+
+        none_match = store.search(
+            query_vector=[0.0, 0.0, 1.0],
+            user_id=user_id,
+            notebook_id=notebook_id,
+            limit=5,
+            score_threshold=0.30,
+        )
+        assert none_match == []
+
+        for bad in (-0.1, 1.1, True):
+            with pytest.raises(ValueError, match="score_threshold"):
+                store.search(
+                    query_vector=[1.0, 0.0, 0.0],
+                    user_id=user_id,
+                    notebook_id=notebook_id,
+                    score_threshold=bad,
+                )
+    finally:
+        store.client.delete_collection(store.collection_name)
+        store.close()

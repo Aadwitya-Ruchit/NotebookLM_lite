@@ -13,6 +13,7 @@ from app.core.metrics import metrics_collector
 from app.llm.base import BaseLLMProvider
 from app.llm.factory import get_llm_provider
 from app.models.conversation import Conversation
+from app.rag.citation_validator import validate_inline_citations
 from app.rag.context_builder import ContextBuilder
 from app.rag.retriever import Retriever
 from app.repo.conversation_repo import ConversationRepository
@@ -298,6 +299,26 @@ class ChatService:
                 temperature=0.2,
                 max_tokens=1000,
                 history=history,
+            )
+
+            t_cit_start = time.perf_counter()
+            inline_cit_result = validate_inline_citations(answer_text, chunks)
+            cit_duration_ms = round((time.perf_counter() - t_cit_start) * 1000, 2)
+            metrics_collector.record_citation_validation(
+                cit_duration_ms,
+                is_valid=inline_cit_result["is_valid"],
+                failure_reasons=inline_cit_result["failure_categories"],
+            )
+            log_event(
+                logger,
+                event="citation_validation",
+                level=logging.INFO if inline_cit_result["is_valid"] else logging.WARNING,
+                status="completed" if inline_cit_result["is_valid"] else "failed",
+                duration_ms=cit_duration_ms,
+                notebook_id=notebook_id,
+                is_valid=inline_cit_result["is_valid"],
+                citation_count=inline_cit_result["citation_count"],
+                failure_categories=inline_cit_result["failure_categories"],
             )
 
             # Return source metadata without exposing retrieved text.

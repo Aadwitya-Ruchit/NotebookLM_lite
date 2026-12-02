@@ -756,3 +756,28 @@ def test_log_record_attribute_collisions_never_raise_keyerror(caplog):
     for k in collision_keys:
         assert k in data_meta["metadata"]
 
+
+def test_secret_redaction_in_plain_and_structured_logs(caplog):
+    secret_logger = logging.getLogger("test_secret_redaction")
+    db_secret = "postgresql://rag_user:super_secret_pw@localhost:5432/rag_notebook"
+    bearer_secret = "Bearer eyJhbGciOiJIUzI1NiJ9.payload_abc.sig_xyz"
+    api_key_secret = "sk-liveSecretKey1234567890"
+
+    with caplog.at_level(logging.INFO):
+        secret_logger.info("Connecting %s with %s", db_secret, bearer_secret)
+        log_event(
+            secret_logger,
+            event="auth_check",
+            metadata={"api_key": api_key_secret, "note": f"used {bearer_secret}"},
+        )
+
+    formatter = JSONFormatter()
+    plain_json = formatter.format(caplog.records[-2])
+    struct_json = caplog.records[-1].message
+
+    for secret in ("super_secret_pw", "eyJhbGciOiJIUzI1NiJ9", api_key_secret):
+        assert secret not in plain_json
+        assert secret not in struct_json
+    assert "[REDACTED]" in plain_json
+    assert "[REDACTED]" in struct_json
+
