@@ -394,3 +394,130 @@ Completed Day 19 deliverables for RAG Notebook Lite:
   - Development Compose compatibility: verified `docker compose up -d` boots development `rag_notebook_postgres` and `rag_notebook_qdrant` on standard ports without conflict.
 
 
+
+
+---
+
+# Changes — Section G: Frontend Architecture Blueprint
+
+## 1. Overview
+Prepared the complete Section G frontend architecture plan in `docs/FRONTEND_BLUEPRINT.md` after inspecting the backend FastAPI routes, Pydantic schemas, security/CORS configuration, and the existing Next.js 16.3.7 starter scaffold in `frontend/`. No application code, dependencies, or existing frontend files were modified.
+
+## 2. Deliverables
+- **`docs/FRONTEND_BLUEPRINT.md`**:
+  - Defined the 5-route App Router structure (`/`, `/login`, `/register`, `/dashboard`, `/notebooks/[notebookId]`).
+  - Planned the unified Notebook Workspace integrating Sources (with 3s status polling), Notes, Conversation History, and Grounded AI Chat + Citations.
+  - Mapped every frontend action to verified FastAPI `/api/v1` endpoints and Pydantic schemas, and documented backend/doc discrepancies (missing `/auth/logout`, no token refresh, nested `/notebooks/{notebook_id}/sources/{source_id}` delete route, no conversation rename `PATCH`, no single-source `GET`, non-streaming chat).
+  - Defined auth/session lifecycle, state management, security boundaries, and a 6-phase implementation roadmap.
+
+### Revision — Blueprint Review Corrections
+- Updated `docs/FRONTEND_BLUEPRINT.md` with the following corrections (planning/documentation only):
+  - **Auth vs. Authz (`401` vs `403`) & Draft Preservation:** Only clear the session on `401` or `403` with `detail === "Inactive user"`; keep the session active on other `403` permission errors. Preserve unsaved note/chat drafts in `sessionStorage` on session expiry (cleared on explicit Logout) and documented `localStorage` JWT trade-offs.
+  - **Unified Citations:** Verified `ChatResponse.sources` (`list[SourceReference]`) and `MessageResponse.citations` (`list[dict[str, Any]]`) against `chat_service.py` and specified a shared `normalizeCitations()` helper and `<CitationList />` component.
+  - **Robust PDF Polling (`useSourcePolling`):** Replaced naive interval polling with sequential `setTimeout` + `AbortController`, `document.visibilityState` pause/resume, unmount/navigation cleanup, and a 3-consecutive-failure cap with manual Retry.
+  - **Note Indexing Failure (`503`):** Documented `NoteService` rollback behavior—never optimistically save/index notes before `201`/`200`; keep the editor and unsaved draft intact on failure.
+  - **Tab-Switching & Layer Separation:** Lifted draft state to `hooks/use-notebook-workspace.ts` (+ `sessionStorage` mirror) and separated `lib/api/*.ts`, `hooks/*.ts`, and `components/**/*.tsx` using only React hooks/Context.
+
+---
+
+# Changes — Section G, Phase 1: Foundation, Tooling & Authentication
+
+## 1. Overview
+Implemented Phase 1 of the frontend (`frontend/`) strictly following `docs/FRONTEND_BLUEPRINT.md`, without modifying backend code or starting Phase 2.
+
+## 2. Files Added & Modified
+- **Tooling & Config:**
+  - `frontend/components.json`, `frontend/lib/utils.ts`, `frontend/app/globals.css`, `frontend/package.json` (initialized `shadcn/ui` and added `button`, `input`, `label`, `card` primitives).
+  - `frontend/.env.local`, `frontend/.env.example` (`NEXT_PUBLIC_API_BASE_URL=http://localhost:8000`).
+- **Types, API Client & Draft/Auth Layer:**
+  - `frontend/types/api.ts`: TypeScript interfaces matching FastAPI Pydantic schemas.
+  - `frontend/lib/api/client.ts`: Typed `fetch` wrapper (`apiRequest`, `ApiError`, `X-Request-ID` & `Retry-After` parsing, `401` / `403` `"Inactive user"` session-expiry handling vs. other `403` authorization errors).
+  - `frontend/lib/api/auth.ts`: `registerUser`, `loginUser`, `fetchCurrentUser`.
+  - `frontend/lib/auth/draft-storage.ts`: `sessionStorage` draft persistence across expiry/tab switches, cleared on explicit logout.
+  - `frontend/lib/auth/auth-context.tsx`: `AuthProvider` and `useAuth` hook (`loading` / `authenticated` / `unauthenticated`, `/auth/me` hydration, login, register, logout).
+  - `frontend/lib/validators.ts`: Email validation and safe relative `redirect` path check.
+- **Components & App Router Pages:**
+  - `frontend/components/ui/{button,input,label,card}.tsx`
+  - `frontend/components/auth/auth-form.tsx`: Shared login/register form with client validation and error/status banners.
+  - `frontend/components/layout/app-header.tsx`: Shared header with user email and Logout action.
+  - `frontend/app/layout.tsx`: Wrapped root layout with `AuthProvider`.
+  - `frontend/app/page.tsx`: Root entry redirect (`/` → `/dashboard` or `/login`).
+  - `frontend/app/(auth)/layout.tsx`, `frontend/app/(auth)/login/page.tsx`, `frontend/app/(auth)/register/page.tsx`.
+  - `frontend/app/(protected)/layout.tsx`: `AuthGuard` protecting routes and redirecting unauthenticated/expired users to `/login?redirect=...`.
+  - `frontend/app/(protected)/dashboard/page.tsx`: Phase 1 placeholder confirming authenticated user identity.
+
+## 3. Verification
+- `npm run lint` (`frontend/`): **Passed** (0 errors).
+- `npx tsc --noEmit` (`frontend/`): **Passed** (0 errors).
+- `npm run build` (`frontend/`): **Passed** (`next build` succeeded, static routes `/`, `/_not-found`, `/dashboard`, `/login`, `/register`).
+- Backend Auth Contract (`http://localhost:8000/api/v1/auth/{register,login,me}`): **Passed** via direct HTTP requests.
+- Browser UI E2E (`http://localhost:3000`):
+  - `/` → `/login`, `/login` → `/register`, and unauthenticated `/dashboard` → `/login?redirect=%2Fdashboard`: **Passed**.
+  - Live browser form submission to `http://localhost:8000` was **blocked by CORS** because the currently running `rag_notebook_backend_prod` container on port `8000` uses `.env.prod` (`BACKEND_CORS_ORIGINS=["https://your-frontend-domain.com"]`) rather than `http://localhost:3000`.
+
+### Phase 1 Development Backend & Browser E2E Verification
+- Stopped `rag_notebook_backend_prod` (`docker stop rag_notebook_backend_prod`) without modifying `.env.prod`, `docker-compose.prod.yml`, or prod databases, and started the development backend (`uvicorn app.main:app --host 127.0.0.1 --port 8000` with `backend/.env` allowing `http://localhost:3000`).
+- Verified `GET /api/v1/health` (`200 OK`) and `OPTIONS /api/v1/auth/login` (`200 OK`, `Access-Control-Allow-Origin: http://localhost:3000`).
+- **Browser E2E Results (`http://localhost:3000` against dev backend):**
+  - Unauthenticated `/` → `/login` redirect: **PASS**
+  - Unauthenticated `/dashboard` → `/login?redirect=%2Fdashboard` redirect: **PASS**
+  - Registration (`phase1_dev_e2e_20261203@example.com` → `/login?registered=1`): **PASS**
+  - Invalid credentials (`HTTP 401` → `"Invalid email or password."`): **PASS**
+  - Login & authenticated `/dashboard` access (`Signed in as phase1_dev_e2e_20261203@example.com`): **PASS**
+  - Session persistence after `/dashboard` page reload: **PASS**
+  - Logout UI flow (clicked `Log out` → redirected to `/login?redirect=%2Fdashboard`) & post-logout `/dashboard` redirect: **PASS**
+  - Invalid/expired token tamper test & direct `localStorage`/`sessionStorage` draft-preservation inspection: **BLOCKED** in `webview_browser` (sandbox disables `page.evaluate` / direct storage access, and `/dashboard` has no Phase 1 UI to set/inspect drafts).
+- Re-ran `npm run lint`, `npx tsc --noEmit`, and `npm run build` in `frontend/`: **All Passed** (exit code `0`).
+
+### Phase 1Fixes — Transient Hydration Handling & Explicit Logout Navigation
+- **Fixes Applied:**
+  - `frontend/lib/auth/auth-context.tsx`: Added `"error"` to `AuthStatus` plus `authCheckError`, `retryAuthCheck()`, and `isExplicitLogout()` (via `explicitLogoutRef`, reset when arriving at `/login` or calling `login()`). In `hydrateSession()`, only `401` and `403` (`"Inactive user"`) clear the token and mark `unauthenticated`; other `403`s, `5xx`, and network errors preserve the token and transition to `status = "error"` with a recoverable retry message.
+  - `frontend/components/auth/auth-error-fallback.tsx`: Shared recoverable error UI (`Retry` and `Log out` buttons) used by `frontend/app/(protected)/layout.tsx` and `frontend/app/page.tsx` when `status === "error"` (never granting protected-route access until `/auth/me` succeeds).
+  - `frontend/app/(protected)/layout.tsx`: Skips `?redirect=` navigation when `isExplicitLogout()` is true so `logout()` navigates cleanly to `/login`.
+- **Verification Results:**
+  - `npm run lint`, `npx tsc --noEmit`, `npm run build` (`frontend/`): **All Passed** (exit code `0`).
+  - `node --experimental-strip-types` unit check against `frontend/lib/api/client.ts`: **Passed** (`401` and `403` `"Inactive user"` clear token + trigger `authExpiredHandler`; other `403`, `500`, and network `TypeError` preserve token and do not trigger `authExpiredHandler`).
+  - **Browser E2E (`http://localhost:3000` + dev FastAPI on `127.0.0.1:8000`):**
+    - Login → `/dashboard` → reload (session hydration): **PASS**.
+    - Explicit `Log out` → exact URL `http://localhost:3000/login` (no `?redirect=`): **PASS**.
+    - Unauthenticated `/dashboard` → `http://localhost:3000/login?redirect=%2Fdashboard`: **PASS**.
+    - Transient backend outage on `/dashboard` reload → stayed on `/dashboard`, hid protected content, displayed `"Unable to reach the server to verify your session. Please retry."` + `Retry` / `Log out`; restarting backend and clicking `Retry` re-validated `/api/v1/auth/me` (`200`) and restored `/dashboard` using the preserved token: **PASS**.
+
+---
+
+# Changes — Section G, Phase 2: Design System Alignment & Notebook Dashboard CRUD
+
+## 1. Design System Alignment (`DESIGN.MD`)
+- Aligned `frontend/app/globals.css`, `frontend/app/layout.tsx`, `frontend/components/ui/{button,card,input,textarea,dialog}.tsx`, `frontend/components/layout/app-header.tsx`, `frontend/components/auth/auth-form.tsx`, and `frontend/app/(protected)/layout.tsx` with `DESIGN.MD` (read-only source of truth):
+  - **Typography:** `Google Sans` & `Google Sans Text` (weights 400 and 500 only).
+  - **Palette:** `#FFFFFF` canvas, `#F3F7FB` surface, `#E9EDF1` surface-raised, `#1F1F1F` primary, `#000000` ink, `#3C4043` muted, `#45474D` faint, `#3186FF` hairline, `#0000EE` link, `#185AB8` primary hover, `#B1B0B0` disabled button.
+  - **Geometry & Elevation:** Pill primary buttons (`rounded-full`), `24px` radius cards/dialogs/outline buttons, `0_4px_8px_0_rgba(0,0,0,0.05)` card elevation, `8px`-multiple spacing, and `>= 44px` interactive heights.
+
+## 2. Phase 2 Files Added & Modified
+- `frontend/lib/api/notebooks.ts`: Pure HTTP functions `listNotebooks`, `createNotebook`, `updateNotebook`, `deleteNotebook` matching `backend/app/api/routes/notebooks.py`.
+- `frontend/components/ui/{dialog,textarea}.tsx`: Added via `shadcn` (zero new npm dependencies).
+- `frontend/components/shared/confirm-delete-dialog.tsx`: Reusable destructive confirmation dialog.
+- `frontend/components/dashboard/notebook-form-dialog.tsx`: Create / rename-edit notebook dialog with `title` (`1..255`) and `description` (`<= 5000`) validation.
+- `frontend/components/dashboard/notebook-card.tsx`: Notebook card with title, description, updated date, Open link (`/notebooks/[notebookId]`), Rename, and Delete actions.
+- `frontend/app/(protected)/dashboard/page.tsx`: Full Dashboard with loading skeletons, empty state, error + Retry state, success banners, responsive 1/2/4-column grid, and Notebook CRUD modals.
+- `frontend/app/(protected)/notebooks/[notebookId]/page.tsx`: Minimal Phase 2 route target for opening a notebook (Phase 3–5 workspace features deferred).
+
+## 3. Verification
+- `npm run lint` (`frontend/`): **Passed** (0 errors, 0 warnings).
+- `npx tsc --noEmit` (`frontend/`): **Passed** (0 errors).
+- `npm run build` (`frontend/`): **Passed** (routes `/`, `/_not-found`, `/dashboard`, `/login`, `/register`, `/notebooks/[notebookId]`).
+
+### Phase 2 Final Browser Verification & Dialog Fix
+- **Fix Applied (`frontend/components/ui/dialog.tsx`):** Raised `DialogOverlay` (`z-[200]`) and `DialogContent` (`z-[210]`) above the sticky `AppHeader` (`z-[100]`) and added `max-h-[calc(100dvh-2rem)] overflow-y-auto` after spotting top-edge clipping at `862x554`. Verified post-rebuild at `862x554` (`clippedAtTop=false`).
+- **Browser E2E Results (`http://localhost:3000` + dev FastAPI on `127.0.0.1:8000`, test account `phase2_e2e_20261203@example.com`):**
+  - Register, Login, and Empty Dashboard (`No notebooks yet`): **PASS**
+  - Invalid whitespace title validation + Create dialog Cancel: **PASS**
+  - Create notebook + reload persistence: **PASS**
+  - Rename/edit notebook + reload persistence: **PASS**
+  - Open notebook (`/notebooks/[notebookId]`) + Back to Dashboard: **PASS**
+  - Delete confirmation Cancel + Delete confirm + reload persistence: **PASS**
+  - Failed delete on backend outage (`Unable to delete notebook. Please try again.`, notebook preserved): **PASS**
+  - Backend outage on `/dashboard` reload (recoverable auth error) & client-side `GET /notebooks` outage (`Unable to load notebooks. Please check your connection.` + `Retry`): **PASS**
+  - Responsive checks at `1280x800`, `768x1024`, `375x812`, and `862x554` (no horizontal overflow): **PASS**
+  - Clicking Dashboard `Retry` after `GET /notebooks` outage was not reported by the browser subagent due to a `429 RESOURCE_EXHAUSTED` quota error on that final turn.
+- **Final Checks (`frontend/`):** `npm run lint`, `npx tsc --noEmit`, and `npm run build` all **Passed** (exit code `0`).
