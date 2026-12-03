@@ -35,10 +35,10 @@ export function ConfirmDeleteDialog({
     <Dialog open={open} onOpenChange={(next) => !isDeleting && onOpenChange(next)}>
       <DialogContent showCloseButton={!isDeleting}>
         <DialogHeader>
-          <DialogTitle className="font-heading text-[20px] font-medium text-black">
+          <DialogTitle className="font-heading text-[20px] font-medium text-ink">
             {title}
           </DialogTitle>
-          <DialogDescription className="text-[15px] leading-[1.47] text-[#3C4043]">
+          <DialogDescription className="text-[15px] leading-[1.47] text-muted-foreground">
             {description}
           </DialogDescription>
         </DialogHeader>
@@ -46,7 +46,7 @@ export function ConfirmDeleteDialog({
         {error && (
           <p
             role="alert"
-            className="rounded-[16px] border border-black bg-[#F3F7FB] px-4 py-3 text-[14px] font-medium text-black"
+            className="rounded-[16px] border border-[var(--border-strong)] bg-surface px-4 py-3 text-[14px] font-medium text-ink"
           >
             {error}
           </p>

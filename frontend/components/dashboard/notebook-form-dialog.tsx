@@ -81,10 +81,10 @@ export function NotebookFormDialog({
     <Dialog open={open} onOpenChange={(next) => !submitting && onOpenChange(next)}>
       <DialogContent showCloseButton={!submitting}>
         <DialogHeader>
-          <DialogTitle className="font-heading text-[20px] font-medium text-black">
+          <DialogTitle className="font-heading text-[20px] font-medium text-ink">
             {isEdit ? "Rename notebook" : "Create notebook"}
           </DialogTitle>
-          <DialogDescription className="text-[15px] leading-[1.47] text-[#3C4043]">
+          <DialogDescription className="text-[15px] leading-[1.47] text-muted-foreground">
             {isEdit
               ? "Update your notebook title or description."
               : "Create an isolated workspace for your PDFs, notes, and AI chat."}
@@ -95,7 +95,7 @@ export function NotebookFormDialog({
           {error && (
             <p
               role="alert"
-              className="rounded-[16px] border border-black bg-[#F3F7FB] px-4 py-3 text-[14px] font-medium text-black"
+              className="rounded-[16px] border border-[var(--border-strong)] bg-surface px-4 py-3 text-[14px] font-medium text-ink"
             >
               {error}
             </p>

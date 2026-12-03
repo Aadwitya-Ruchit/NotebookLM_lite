@@ -1,6 +1,8 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { LatticeLoader } from "@/components/ui/lattice-loader";
+import { SpotlightCard } from "@/components/ui/spotlight-card";
 
 interface AuthErrorFallbackProps {
   message: string | null;
@@ -14,18 +16,28 @@ export function AuthErrorFallback({
   onLogout,
 }: AuthErrorFallbackProps) {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
-      <p role="alert" className="max-w-md text-sm text-destructive">
-        {message ?? "Unable to verify your session."}
-      </p>
-      <div className="flex gap-2">
-        <Button type="button" onClick={onRetry}>
-          Retry
-        </Button>
-        <Button type="button" variant="outline" onClick={onLogout}>
-          Log out
-        </Button>
-      </div>
+    <main className="flex min-h-screen items-center justify-center bg-background p-6">
+      <SpotlightCard className="nb-enter w-full max-w-md bg-surface p-8 text-center">
+        <div className="flex flex-col items-center gap-5">
+          <LatticeLoader
+            status="error"
+            label="Session unavailable"
+            color="var(--ink)"
+            showTimer={false}
+          />
+          <p role="alert" className="text-[15px] leading-[1.47] text-muted-foreground">
+            {message ?? "Unable to verify your session."}
+          </p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <Button type="button" onClick={onRetry}>
+              Retry
+            </Button>
+            <Button type="button" variant="outline" onClick={onLogout}>
+              Log out
+            </Button>
+          </div>
+        </div>
+      </SpotlightCard>
     </main>
   );
 }

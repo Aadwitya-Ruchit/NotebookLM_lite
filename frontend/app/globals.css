@@ -3,6 +3,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -38,6 +40,7 @@
 }
 
 :root {
+  color-scheme: light;
   --background: #ffffff;
   --foreground: #000000;
   --ink: #000000;
@@ -49,6 +52,9 @@
   --popover-foreground: #1f1f1f;
   --primary: #1f1f1f;
   --primary-foreground: #ffffff;
+  --primary-hover: #185ab8;
+  --primary-hover-foreground: #ffffff;
+  --destructive-hover: #000000;
   --secondary: #f3f7fb;
   --secondary-foreground: #1f1f1f;
   --muted: #f3f7fb;
@@ -59,10 +65,69 @@
   --destructive: #1f1f1f;
   --hairline: #3186ff;
   --link: #0000ee;
+  --link-hover: rgb(23, 78, 166);
   --border: #e9edf1;
-  --input: #3186ff;
-  --ring: #1a73e8;
+  --border-strong: #000000;
+  --input: rgba(49, 134, 255, 0.4);
+  --input-bg: #ffffff;
+  --disabled-bg: #b1b0b0;
+  --disabled-fg: #ffffff;
+  --ring: rgb(26, 115, 232);
+  --card-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.05);
+  --card-shadow-hover: 0 0.5rem 1rem rgba(0, 0, 0, 0.1);
+  --dialog-overlay: rgba(0, 0, 0, 0.12);
+  --spotlight-color: rgba(49, 134, 255, 0.11);
+  --dot-base: #e9edf1;
+  --dot-active: #3186ff;
+  --shine-base: #1f1f1f;
+  --shine-accent: #3186ff;
+  --status-done: #1f1f1f;
   --radius: 24px;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #090916;
+  --foreground: #f5f5fe;
+  --ink: #f5f5fe;
+  --surface: #181824;
+  --surface-raised: #242430;
+  --card: #181824;
+  --card-foreground: #f5f5fe;
+  --popover: #181824;
+  --popover-foreground: #f5f5fe;
+  --primary: #f5f5fe;
+  --primary-foreground: #090916;
+  --primary-hover: #8ea8ff;
+  --primary-hover-foreground: #090916;
+  --destructive-hover: #dcdcf2;
+  --secondary: #181824;
+  --secondary-foreground: #f5f5fe;
+  --muted: #181824;
+  --muted-foreground: #9b9ba6;
+  --faint: #9b9ba6;
+  --accent: #242430;
+  --accent-foreground: #f5f5fe;
+  --destructive: #f5f5fe;
+  --hairline: #6969ff;
+  --link: #8a9eff;
+  --link-hover: #b8c4ff;
+  --border: #30303b;
+  --border-strong: #4a4a5c;
+  --input: #30303b;
+  --input-bg: #181824;
+  --disabled-bg: #30303b;
+  --disabled-fg: #9b9ba6;
+  --ring: #4141ff;
+  --card-shadow: 0 4px 12px 0 rgba(0, 0, 0, 0.45);
+  --card-shadow-hover: 0 0.5rem 1.25rem rgba(0, 0, 0, 0.65);
+  --dialog-overlay: rgba(0, 0, 0, 0.65);
+  --spotlight-color: rgba(105, 105, 255, 0.16);
+  --dot-base: #242430;
+  --dot-active: #6969ff;
+  --shine-base: #f5f5fe;
+  --shine-accent: #6969ff;
+  --status-done: #f5f5fe;
 }
 
 @layer base {
@@ -74,6 +139,7 @@
     color: var(--card-foreground);
     font-family: var(--font-sans);
     font-weight: 400;
+    transition: background-color 200ms ease, color 200ms ease;
   }
   h1, h2, h3, h4 {
     color: var(--ink);
@@ -84,6 +150,30 @@
     color: var(--link);
   }
   a:hover {
-    color: rgb(23, 78, 166);
+    color: var(--link-hover);
+  }
+}
+
+@keyframes nb-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.nb-enter {
+  animation: nb-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body {
+    transition: none;
+  }
+  .nb-enter {
+    animation: none;
   }
 }

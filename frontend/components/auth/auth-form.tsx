@@ -15,6 +15,8 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Magnet } from "@/components/ui/magnet";
+import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { ApiError } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-context";
 import { getSafeRedirectPath, isValidEmail } from "@/lib/validators";
@@ -95,30 +97,31 @@ export function AuthForm({ mode }: AuthFormProps) {
   }
 
   return (
-    <Card className="w-full max-w-sm">
-      <CardHeader>
-        <CardTitle>{isLogin ? "Sign in" : "Create account"}</CardTitle>
-        <CardDescription>
-          {isLogin
-            ? "Sign in to access your notebooks."
-            : "Register a new RAG Notebook Lite account."}
-        </CardDescription>
-      </CardHeader>
+    <SpotlightCard className="w-full">
+      <Card className="border-0 bg-transparent shadow-none">
+        <CardHeader>
+          <CardTitle>{isLogin ? "Sign in" : "Create account"}</CardTitle>
+          <CardDescription>
+            {isLogin
+              ? "Sign in to access your notebooks."
+              : "Register a new NotebookLM Lite account."}
+          </CardDescription>
+        </CardHeader>
 
       <form onSubmit={handleSubmit} noValidate>
         <CardContent className="space-y-4">
           {registeredNotice && (
-            <p role="status" className="rounded-[16px] border border-[#3186FF] bg-[#F3F7FB] px-4 py-3 text-[14px] text-black">
+            <p role="status" className="rounded-[16px] border border-hairline bg-surface px-4 py-3 text-[14px] text-ink">
               Account created. Please sign in.
             </p>
           )}
           {expiredNotice && (
-            <p role="status" className="rounded-[16px] border border-[#3186FF] bg-[#F3F7FB] px-4 py-3 text-[14px] text-black">
+            <p role="status" className="rounded-[16px] border border-hairline bg-surface px-4 py-3 text-[14px] text-ink">
               Your session expired. Sign in again to continue.
             </p>
           )}
           {error && (
-            <p role="alert" className="rounded-[16px] border border-black bg-[#F3F7FB] px-4 py-3 text-[14px] font-medium text-black">
+            <p role="alert" className="rounded-[16px] border border-[var(--border-strong)] bg-surface px-4 py-3 text-[14px] font-medium text-ink">
               {error}
             </p>
           )}
@@ -169,15 +172,23 @@ export function AuthForm({ mode }: AuthFormProps) {
         </CardContent>
 
         <CardFooter className="flex flex-col gap-3 pt-4">
-          <Button type="submit" className="w-full" disabled={submitting}>
-            {submitting
-              ? isLogin
-                ? "Signing in..."
-                : "Creating account..."
-              : isLogin
-                ? "Sign in"
-                : "Create account"}
-          </Button>
+          <Magnet
+            wrapperClassName="w-full"
+            innerClassName="w-full"
+            magnetStrength={5}
+            padding={32}
+            disabled={submitting}
+          >
+            <Button type="submit" className="w-full" disabled={submitting}>
+              {submitting
+                ? isLogin
+                  ? "Signing in..."
+                  : "Creating account..."
+                : isLogin
+                  ? "Sign in"
+                  : "Create account"}
+            </Button>
+          </Magnet>
           <p className="text-center text-sm text-muted-foreground">
             {isLogin ? (
               <>
@@ -197,6 +208,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           </p>
         </CardFooter>
       </form>
-    </Card>
+      </Card>
+    </SpotlightCard>
   );
 }

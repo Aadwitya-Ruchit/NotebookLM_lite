@@ -7,6 +7,13 @@ export function listNotebooks(skip = 0, limit = 100): Promise<NotebookResponse[]
   });
 }
 
+export function getNotebook(notebookId: string, signal?: AbortSignal): Promise<NotebookResponse> {
+  return apiRequest<NotebookResponse>(`/notebooks/${encodeURIComponent(notebookId)}`, {
+    method: "GET",
+    signal,
+  });
+}
+
 export function createNotebook(payload: NotebookCreate): Promise<NotebookResponse> {
   return apiRequest<NotebookResponse>("/notebooks", {
     method: "POST",

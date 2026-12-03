@@ -521,3 +521,75 @@ Implemented Phase 1 of the frontend (`frontend/`) strictly following `docs/FRONT
   - Responsive checks at `1280x800`, `768x1024`, `375x812`, and `862x554` (no horizontal overflow): **PASS**
   - Clicking Dashboard `Retry` after `GET /notebooks` outage was not reported by the browser subagent due to a `429 RESOURCE_EXHAUSTED` quota error on that final turn.
 - **Final Checks (`frontend/`):** `npm run lint`, `npx tsc --noEmit`, and `npm run build` all **Passed** (exit code `0`).
+
+---
+
+# Changes — Section G, Phase 3: Notebook Workspace Shell, PDF Sources & Processing Status
+
+## 1. Reusable Antigravity Skill Created
+- Installed global Antigravity skill **Frontend Design & React Bits** at `~/.gemini/config/skills/frontend-design-react-bits/`:
+  - `SKILL.md`: Enforces `DESIGN.MD` as primary design authority, dependency-aware `TS-TW` component selection, accessibility/reduced-motion rules, and MIT + Commons Clause attribution.
+  - `references/catalog.md`: Verified inventory of 223 React Bits `TS-TW` components across 5 categories (`Animations`, `Backgrounds`, `Components`, `Micro`, `TextAnimations`) tagged by zero-dep vs. peer dependencies.
+  - `references/patterns-and-adaptation.md`: `DESIGN.MD` token mapping, `LatticeLoader` adaptation example, drag-and-drop upload, and visibility-aware sequential polling patterns.
+
+## 2. Phase 3 Files Added & Modified
+- `frontend/lib/api/notebooks.ts`: Added `getNotebook(notebookId, signal?)` (`GET /api/v1/notebooks/{notebook_id}`).
+- `frontend/lib/api/sources.ts`: Pure HTTP client functions `listSources`, `uploadSource` (`multipart/form-data` field `file`), and `deleteSource` (`DELETE /api/v1/notebooks/{notebook_id}/sources/{source_id}`).
+- `frontend/lib/validators.ts`: Added `MAX_PDF_FILE_SIZE` (`10 MB`), `validatePdfFile()`, and `formatFileSize()`.
+- `frontend/components/ui/lattice-loader.tsx`: Adapted zero-dependency React Bits `LatticeLoader` (`TS-TW`, MIT + Commons Clause) to `DESIGN.MD` palette (`#3186FF`, `#1F1F1F`, `#000000`).
+- `frontend/hooks/use-source-polling.ts`: Visibility-aware sequential `setTimeout` (`3s`) polling hook with `AbortController` cleanup, `PENDING`/`PROCESSING` activity check, 3-consecutive-error cap, and manual `retryPolling()`.
+- `frontend/components/workspace/pdf-upload-zone.tsx`: Drag-and-drop + file-picker PDF upload zone with client-side validation, duplicate-submission lock, and error alerts.
+- `frontend/components/workspace/sources-panel.tsx`: Sources list showing filename, metadata, `PENDING`/`PROCESSING`/`COMPLETED`/`FAILED` status (`LatticeLoader`), `FAILED` `error_message` banner, polling-paused retry banner, and `ConfirmDeleteDialog` source deletion.
+- `frontend/app/(protected)/notebooks/[notebookId]/page.tsx`: Replaced Phase 2 placeholder with the Notebook Workspace shell (header with `Back to Dashboard`, `title`, `description`, `404`/`422` not-found state, transient outage + `Retry` recovery, `SourcesPanel`, and Phase 4–5 module placeholder aside).
+
+## 3. Verification
+- `npm run lint` (`frontend/`): **Passed** (0 errors, 0 warnings).
+- `npx tsc --noEmit` (`frontend/`): **Passed** (0 errors).
+- `npm run build` (`frontend/`): **Passed** (routes `/`, `/_not-found`, `/dashboard`, `/login`, `/notebooks/[notebookId]`, `/register`).
+- **Playwright Chromium E2E (`http://localhost:3000` + dev FastAPI on `127.0.0.1:8000`, test account `phase3_e2e_20261203@example.com`):** **10/10 PASS** (open workspace & empty sources, invalid UUID `422` & missing UUID `404` not-found states, client-side `.txt` & 0-byte `.pdf` validation, `POST /sources` `202` -> `COMPLETED` + polling stop, drag-and-drop corrupt PDF -> `FAILED` with server `error_message`, 3-error polling pause + `Retry status updates` recovery, delete Cancel/Confirm + reload persistence, real backend outage + `Retry` recovery, and `375x812` mobile zero-overflow check).
+
+---
+
+# Changes — Frontend Visual Upgrade, React Bits Adoption & `NotebookLM Lite` Rebrand
+
+## 1. Visual Architecture & Branding (`DESIGN.MD` + React Bits Standard)
+- Adopted zero-dependency React Bits (`TS-TW`, MIT + Commons Clause) primitives aligned 1:1 to `DESIGN.MD` tokens (`#FFFFFF`, `#F3F7FB`, `#E9EDF1`, `#1F1F1F`, `#000000`, `#3C4043`, `#45474D`, `#3186FF`; weights 400/500; `24px` card/panel radius; `rounded-full` primary pill CTAs; `prefers-reduced-motion` safety):
+  - `frontend/components/ui/dot-grid.tsx`: Canvas 2D spring-physics ambient grid backdrop (`#E9EDF1` / `#3186FF`) behind authentication screens.
+  - `frontend/components/ui/spotlight-card.tsx`: Radial pointer/focus spotlight card framing with `DESIGN.MD` shadow elevation (`0 4px 8px rgba(0,0,0,0.05)` / `0 0.5rem 1rem rgba(0,0,0,0.1)` on hover).
+  - `frontend/components/ui/shiny-text.tsx`: Subtle `#3186FF` brand glint on the `NotebookLM Lite` wordmark.
+  - `frontend/components/ui/magnet.tsx`: Subtle magnetic pointer attraction on primary pill CTAs (`Sign in` / `Create account`, `New Notebook`, `Upload PDF`).
+  - `frontend/components/ui/counter.tsx`: `tabular-nums` animated digit counter for notebook and source count badges.
+- Added motion-safe `.nb-enter` entrance transition in `frontend/app/globals.css`.
+- Rebranded user-facing UI titles and copy from `RAG Notebook Lite` to `NotebookLM Lite` (`frontend/app/layout.tsx`, `frontend/components/layout/app-header.tsx`, `frontend/app/(auth)/layout.tsx`, `frontend/components/auth/auth-form.tsx`, and `frontend/components/ui/lattice-loader.tsx` comment).
+
+## 2. Screen & Component Upgrades
+- **Auth & Session Screens (`frontend/app/(auth)/layout.tsx`, `frontend/components/auth/auth-form.tsx`, `frontend/app/(protected)/layout.tsx`, `frontend/components/auth/auth-error-fallback.tsx`):** Added `DotGrid` canvas backdrop, `NotebookLM Lite` brand pill, `SpotlightCard` + `Magnet` framing on login/register forms, `LatticeLoader` loading indicators, and `DESIGN.MD`-styled session recovery fallback.
+- **Global Navigation (`frontend/components/layout/app-header.tsx`):** Upgraded sticky header (`z-[100]`) with `Sparkles` icon emblem, `ShinyText` `NotebookLM Lite` wordmark, subtle backdrop blur, and `#F3F7FB` email pill badge.
+- **Dashboard (`frontend/app/(protected)/dashboard/page.tsx`, `frontend/components/dashboard/notebook-card.tsx`):** Added `#F3F7FB` header band with `Counter` notebook badge, `Magnet` `New Notebook` CTA, `LatticeLoader` loading state, and `SpotlightCard` notebook cards.
+- **Notebook Workspace (`frontend/app/(protected)/notebooks/[notebookId]/page.tsx`, `frontend/components/workspace/sources-panel.tsx`, `frontend/components/workspace/pdf-upload-zone.tsx`):** Upgraded workspace header band, `LatticeLoader` workspace/sources loading states, `Counter` sources badge, `Magnet` `Upload PDF` button, `SpotlightCard` source cards, and `SpotlightCard` `Workspace Modules` panel (`Active` / `Phase 4` / `Phase 5` status pills).
+
+## 3. Verification
+- `npm run lint` (`frontend/`): **Passed** (0 errors, 0 warnings).
+- `npx tsc --noEmit` (`frontend/`): **Passed** (0 errors).
+- `npm run build` (`frontend/`): **Passed** (routes `/`, `/_not-found`, `/dashboard`, `/login`, `/notebooks/[notebookId]`, `/register`).
+- **Playwright Chromium Visual & Functional Suite (`http://localhost:3000` + `127.0.0.1:8000`):** **11/11 PASS** (rebranded titles/copy, `DotGrid` canvas rendering, `NotebookLM Lite` header + email pill, Dashboard `Counter`, Workspace `Modules` + `Sources` `Counter`, zero horizontal overflow at `1280x800` & `375x812`, zero `console`/`pageerror` runtime errors; screenshots verified).
+
+---
+
+# Changes — Notes Backend Audit & Global Light/Dark Theme System
+
+## 1. Part A — Notes Backend Audit (Read-Only)
+- Verified Notes CRUD routes (`backend/app/api/routes/notes.py`), schemas (`backend/app/schemas/note.py`), ORM/migration (`backend/app/models/note.py`, `backend/alembic/versions/3d839de08adf_create_notes_table.py`), repository (`backend/app/repo/note_repo.py`), synchronous RAG indexing/cleanup (`backend/app/services/note_service.py`, `backend/app/rag/vector_store.py`, `retriever.py`, `context_builder.py`, `citation_validator.py`, `services/chat_service.py`), and `backend/tests/test_notes.py` (**6/6 PASS**). No backend files modified.
+
+## 2. Part B — Global Light/Dark Theme System (`DESIGN.MD` + React Bits)
+- **`DESIGN.MD` Dark Tokens:** Updated `themes.dark` and Section 10 Dark Mode entry with the derived dark palette (`#090916` canvas, `#181824` surface, `#242430` surfaceRaised, `#F5F5FE` primary/ink, `#9B9BA6` muted/faint, `#30303B` border, `#4A4A5C` strong border, `#6969FF` hairline/accent, `#8A9EFF` link, `#4141FF` focus ring).
+- **Theme State & Zero-Flash Hydration:** Created `frontend/lib/theme/theme-context.tsx` (`ThemeProvider`, `useTheme`, `THEME_INIT_SCRIPT` using `localStorage["notebooklm-theme"]` + `prefers-color-scheme` fallback and `useSyncExternalStore`) and integrated it in `frontend/app/layout.tsx` (`suppressHydrationWarning`).
+- **Accessible Theme Toggle:** Created `frontend/components/layout/theme-toggle.tsx` (`size-11` 44px target, Moon/Sun Lucide icons, `"Switch to dark mode"` / `"Switch to light mode"` `aria-label` and `title`), mounted in the top-right corner of `frontend/components/layout/app-header.tsx` and `frontend/app/(auth)/layout.tsx`.
+- **Full Token Adaptation:** Added `.dark` token definitions in `frontend/app/globals.css`; adapted UI primitives (`button.tsx`, `card.tsx`, `dialog.tsx`, `input.tsx`, `textarea.tsx`), pages (`app/page.tsx`, `(auth)/layout.tsx`, `(protected)/layout.tsx`, `dashboard/page.tsx`, `notebooks/[notebookId]/page.tsx`), feature components (`auth-form.tsx`, `auth-error-fallback.tsx`, `notebook-card.tsx`, `notebook-form-dialog.tsx`, `confirm-delete-dialog.tsx`, `pdf-upload-zone.tsx`, `sources-panel.tsx`), and React Bits components (`dot-grid.tsx` CSS-var + `MutationObserver` repaint, `spotlight-card.tsx`, `shiny-text.tsx`, `lattice-loader.tsx`, `counter.tsx`).
+
+## 3. Verification
+- `npm run lint` (`frontend/`): **Passed** (0 errors, 0 warnings).
+- `npx tsc --noEmit` (`frontend/`): **Passed** (0 errors).
+- `npm run build` (`frontend/`): **Passed** (routes `/`, `/_not-found`, `/dashboard`, `/login`, `/notebooks/[notebookId]`, `/register`).
+- `backend/`: `..\venv\Scripts\python.exe -m pytest tests/test_notes.py -v`: **6/6 Passed**.
+- **Playwright Chromium Theme Suite (`http://localhost:3000` + `127.0.0.1:8000`):** **16/16 PASS** (first-visit `prefers-color-scheme: dark` & `light`, `>= 44x44px` toggle target, Light↔Dark toggles, `/login` -> `/register` navigation + reload anti-flash, Dashboard dark surfaces + Dialog dark bg, Workspace dark surfaces + reload persistence, zero console/hydration/page errors, zero horizontal overflow at `1280x800` & `375x812`; Light/Dark screenshots verified).

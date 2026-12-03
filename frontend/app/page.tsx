@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 import { AuthErrorFallback } from "@/components/auth/auth-error-fallback";
+import { LatticeLoader } from "@/components/ui/lattice-loader";
 import { useAuth } from "@/lib/auth/auth-context";
 
 export default function HomePage() {
@@ -29,8 +30,15 @@ export default function HomePage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-6 text-sm text-muted-foreground">
-      Loading session...
+    <main className="flex min-h-screen items-center justify-center bg-background p-6">
+      <div className="rounded-[24px] border border-border bg-surface px-6 py-4 shadow-[var(--card-shadow)]">
+        <LatticeLoader
+          status="working"
+          label="Loading session..."
+          color="var(--hairline)"
+          showTimer={false}
+        />
+      </div>
     </main>
   );
 }
