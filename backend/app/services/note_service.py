@@ -27,17 +27,20 @@ class NoteService:
     """Manage notes and keep their vector indexes synchronized."""
 
     @staticmethod
-    def _index_note(note) -> None:
-        """Create searchable vectors for a note."""
-        text = f"Title: {note.title}\n\n{note.content}".strip()
+    def _prepare_note_vectors(title: str, content: str) -> tuple[list[str], list[list[float]]]:
+        """Chunk and embed note content before mutating storage."""
+        text = f"Title: {title}\n\n{content}".strip()
         chunks = NOTE_SPLITTER.split_text(text)
 
         if not chunks:
             raise ValueError("Cannot index an empty note.")
 
-        embedding_service = get_embedding_service()
-        vectors = embedding_service.embed_texts(chunks)
+        vectors = get_embedding_service().embed_texts(chunks)
+        return chunks, vectors
 
+    @staticmethod
+    def _store_note_vectors(note, chunks: list[str], vectors: list[list[float]]) -> None:
+        """Persist prepared note chunks and embeddings in Qdrant."""
         vector_store = VectorStore(url=settings.QDRANT_URL)
 
         try:
@@ -61,6 +64,12 @@ class NoteService:
             vector_store.close()
 
     @staticmethod
+    def _index_note(note) -> None:
+        """Create searchable vectors for a note."""
+        chunks, vectors = NoteService._prepare_note_vectors(note.title, note.content)
+        NoteService._store_note_vectors(note, chunks, vectors)
+
+    @staticmethod
     def _delete_note_vectors(note) -> None:
         """Delete vectors belonging to this specific note."""
         vector_store = VectorStore(url=settings.QDRANT_URL)
@@ -79,6 +88,8 @@ class NoteService:
         db: Session,
         notebook_id: UUID,
         user_id: UUID,
+        skip: int = 0,
+        limit: int = 100,
     ):
         NoteService.get_notebook(
             db=db,
@@ -90,6 +101,8 @@ class NoteService:
             db=db,
             notebook_id=notebook_id,
             user_id=user_id,
+            skip=skip,
+            limit=limit,
         )
 
     @staticmethod
@@ -173,13 +186,32 @@ class NoteService:
             notebook_id=notebook_id,
         )
 
-        update_data = note_in.model_dump(exclude_unset=True)
+        update_data = {
+            k: v
+            for k, v in note_in.model_dump(exclude_unset=True).items()
+            if v is not None
+        }
 
         if not update_data:
             return note
 
         old_title = note.title
         old_content = note.content
+        new_title = update_data.get("title", old_title)
+        new_content = update_data.get("content", old_content)
+
+        # Prepare updated chunks and embeddings before mutating DB or deleting old vectors.
+        try:
+            new_chunks, new_vectors = NoteService._prepare_note_vectors(
+                new_title,
+                new_content,
+            )
+        except Exception as exc:
+            logger.exception("Failed to prepare embeddings for updated note %s", note_id)
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Note could not be indexed. Existing note was preserved.",
+            ) from exc
 
         updated_note = NoteRepository.update(
             db=db,
@@ -188,13 +220,12 @@ class NoteService:
         )
 
         try:
-            # Remove old vectors before adding the updated content.
             NoteService._delete_note_vectors(updated_note)
-            NoteService._index_note(updated_note)
+            NoteService._store_note_vectors(updated_note, new_chunks, new_vectors)
         except Exception as exc:
             logger.exception("Failed to reindex updated note %s", note_id)
 
-            # Restore the previous database content.
+            # Best-effort compensation: restore previous DB row and Qdrant vectors.
             try:
                 restored_note = NoteRepository.update(
                     db=db,
@@ -202,8 +233,6 @@ class NoteService:
                     title=old_title,
                     content=old_content,
                 )
-
-                # Best-effort restoration of the previous index.
                 NoteService._delete_note_vectors(restored_note)
                 NoteService._index_note(restored_note)
             except Exception:

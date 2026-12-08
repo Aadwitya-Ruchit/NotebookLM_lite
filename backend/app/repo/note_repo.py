@@ -25,6 +25,8 @@ class NoteRepository:
         db: Session,
         notebook_id: UUID,
         user_id: UUID,
+        skip: int = 0,
+        limit: int = 100,
     ) -> list[Note]:
         statement = (
             select(Note)
@@ -32,7 +34,9 @@ class NoteRepository:
                 Note.notebook_id == notebook_id,
                 Note.user_id == user_id,
             )
-            .order_by(Note.created_at.desc())
+            .order_by(Note.created_at.desc(), Note.id.desc())
+            .offset(skip)
+            .limit(limit)
         )
         return list(db.scalars(statement).all())
 

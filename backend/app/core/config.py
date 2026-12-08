@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     RATE_LIMIT_AUTH_LOGIN: str = "10/minute"
     RATE_LIMIT_UPLOADS: str = "10/minute"
     RATE_LIMIT_CHAT: str = "20/minute"
+    RATE_LIMIT_NOTES_WRITE: str = "30/minute"
     TRUSTED_PROXIES: list[str] = ["127.0.0.1", "::1"]
 
     # Security and resource bounds

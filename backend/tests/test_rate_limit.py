@@ -335,3 +335,80 @@ def test_rate_limiter_concurrency():
     assert results.count(True) == 5
     assert results.count(False) == 20
 
+
+def test_notes_write_rate_limiting_returns_429_with_headers(monkeypatch):
+    assert settings.RATE_LIMIT_NOTES_WRITE == "30/minute"
+
+    current_time = 2000.0
+    limiter = InMemoryRateLimiter(time_func=lambda: current_time)
+
+    test_app = FastAPI()
+    test_app.add_middleware(RateLimitMiddleware, limiter=limiter)
+    test_app.add_middleware(CorrelationIdMiddleware)
+
+    user1_id = uuid4()
+    user2_id = uuid4()
+    notebook_id = uuid4()
+    note_id = uuid4()
+
+    @test_app.get(f"/api/v1/notebooks/{notebook_id}/notes")
+    def list_notes_stub():
+        return []
+
+    @test_app.post(f"/api/v1/notebooks/{notebook_id}/notes")
+    def create_note_stub():
+        return {"id": str(note_id)}
+
+    @test_app.patch(f"/api/v1/notebooks/{notebook_id}/notes/{note_id}")
+    def update_nested_note_stub():
+        return {"id": str(note_id)}
+
+    @test_app.patch(f"/api/v1/notes/{note_id}")
+    def update_flat_note_stub():
+        return {"id": str(note_id)}
+
+    monkeypatch.setattr(settings, "RATE_LIMIT_NOTES_WRITE", "2/minute")
+    monkeypatch.setattr(settings, "RATE_LIMIT_ENABLED", True)
+
+    headers_u1 = {"Authorization": f"Bearer {create_access_token(str(user1_id))}"}
+    headers_u2 = {"Authorization": f"Bearer {create_access_token(str(user2_id))}"}
+    client = TestClient(test_app)
+
+    # Request 1 (POST) & Request 2 (nested PATCH) share notes_write user bucket -> 200
+    assert (
+        client.post(f"/api/v1/notebooks/{notebook_id}/notes", headers=headers_u1).status_code
+        == 200
+    )
+    assert (
+        client.patch(
+            f"/api/v1/notebooks/{notebook_id}/notes/{note_id}", headers=headers_u1
+        ).status_code
+        == 200
+    )
+
+    # Request 3 (flat PATCH) exceeds threshold -> 429 with Retry-After and X-Request-ID
+    res_limited = client.patch(f"/api/v1/notes/{note_id}", headers=headers_u1)
+    assert res_limited.status_code == 429
+    assert int(res_limited.headers["Retry-After"]) > 0
+    assert "X-Request-ID" in res_limited.headers
+    body = res_limited.json()
+    assert "Rate limit exceeded" in body["detail"]
+    assert "request_id" in body
+
+    # Reads and other users remain unaffected
+    assert (
+        client.get(f"/api/v1/notebooks/{notebook_id}/notes", headers=headers_u1).status_code
+        == 200
+    )
+    assert (
+        client.post(f"/api/v1/notebooks/{notebook_id}/notes", headers=headers_u2).status_code
+        == 200
+    )
+
+    # Advancing past sliding window unblocks user 1
+    current_time += 61.0
+    assert (
+        client.post(f"/api/v1/notebooks/{notebook_id}/notes", headers=headers_u1).status_code
+        == 200
+    )
+

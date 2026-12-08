@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -19,6 +19,8 @@ router = APIRouter(tags=["Notes"])
 )
 def list_notes(
     notebook_id: UUID,
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=100, ge=1, le=100),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -26,6 +28,8 @@ def list_notes(
         db=db,
         notebook_id=notebook_id,
         user_id=current_user.id,
+        skip=skip,
+        limit=limit,
     )
 
 

@@ -25,6 +25,12 @@ SOURCES_UPLOAD_REGEX = re.compile(
 CHAT_REGEX = re.compile(
     r"^" + re.escape(settings.API_V1_STR) + r"/notebooks/[0-9a-fA-F\-]{36}/chat/?$"
 )
+NOTES_CREATE_REGEX = re.compile(
+    r"^" + re.escape(settings.API_V1_STR) + r"/notebooks/[0-9a-fA-F\-]{36}/notes/?$"
+)
+NOTES_UPDATE_REGEX = re.compile(
+    r"^" + re.escape(settings.API_V1_STR) + r"/(?:notebooks/[0-9a-fA-F\-]{36}/)?notes/[0-9a-fA-F\-]{36}/?$"
+)
 AUTH_REGISTER_PATH = f"{settings.API_V1_STR}/auth/register"
 AUTH_LOGIN_PATH = f"{settings.API_V1_STR}/auth/login"
 
@@ -268,6 +274,12 @@ class RateLimitMiddleware:
             elif CHAT_REGEX.match(path):
                 category = "chat"
                 limit_str = settings.RATE_LIMIT_CHAT
+            elif NOTES_CREATE_REGEX.match(path):
+                category = "notes_write"
+                limit_str = settings.RATE_LIMIT_NOTES_WRITE
+        elif method == "PATCH" and NOTES_UPDATE_REGEX.match(path):
+            category = "notes_write"
+            limit_str = settings.RATE_LIMIT_NOTES_WRITE
 
         if category is None:
             # Endpoint is not in a rate-limited category (e.g. /health, read operations, etc.)

@@ -21,6 +21,7 @@ interface SourcesPanelProps {
   isPollingPaused: boolean;
   pollingError: string | null;
   isUploading: boolean;
+  highlightedSource?: { sourceId: string; page?: number | string | null } | null;
   onRetryLoad: () => void;
   onRetryPolling: () => void;
   onUpload: (file: File) => Promise<void>;
@@ -83,6 +84,7 @@ export function SourcesPanel({
   isPollingPaused,
   pollingError,
   isUploading,
+  highlightedSource = null,
   onRetryLoad,
   onRetryPolling,
   onUpload,
@@ -198,10 +200,22 @@ export function SourcesPanel({
           {sources.map((source) => {
             const statusVisual = getStatusVisual(source.status);
             const dateLabel = formatTimestamp(source.created_at);
+            const isHighlighted = highlightedSource?.sourceId === source.id;
+            const citedPageLabel =
+              isHighlighted &&
+              highlightedSource?.page !== null &&
+              highlightedSource?.page !== undefined &&
+              String(highlightedSource.page).trim() !== ""
+                ? `Cited page ${highlightedSource.page}`
+                : null;
 
             return (
-              <li key={source.id}>
-                <SpotlightCard className="nb-enter">
+              <li key={source.id} id={`source-${source.id}`}>
+                <SpotlightCard
+                  className={`nb-enter transition-shadow ${
+                    isHighlighted ? "ring-2 ring-[var(--ring)]" : ""
+                  }`}
+                >
                   <Card size="sm" className="gap-3 border-0 bg-transparent shadow-none">
                     <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex min-w-0 items-start gap-3">
@@ -212,9 +226,16 @@ export function SourcesPanel({
                         <FileText className="size-5" />
                       </span>
                       <div className="min-w-0 space-y-1">
-                        <p className="font-heading text-[18px] leading-[1.4] font-medium break-words text-ink">
-                          {source.filename}
-                        </p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-heading text-[18px] leading-[1.4] font-medium break-words text-ink">
+                            {source.filename}
+                          </p>
+                          {citedPageLabel && (
+                            <span className="rounded-full border border-hairline bg-surface px-2.5 py-0.5 text-[12px] font-medium text-ink">
+                              {citedPageLabel}
+                            </span>
+                          )}
+                        </div>
                         <p className="text-[12px] leading-[1.33] tracking-[0.1px] text-faint">
                           {source.file_type.toUpperCase()} · {formatFileSize(source.file_size)}
                           {dateLabel ? ` · Uploaded ${dateLabel}` : ""}
