@@ -1,5 +1,24 @@
-const RAW_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
-export const API_BASE_URL = RAW_BASE_URL.replace(/\/+$/, "");
+function resolveApiBaseUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
+  const isHostedProduction =
+    process.env.VERCEL_ENV === "production" || process.env.NEXT_PUBLIC_APP_ENV === "production";
+
+  if (isHostedProduction) {
+    if (!configured) {
+      throw new Error("NEXT_PUBLIC_API_BASE_URL must be configured in production.");
+    }
+    const parsed = new URL(configured);
+    const host = parsed.hostname.toLowerCase();
+    if (parsed.protocol !== "https:" || host === "localhost" || host === "127.0.0.1" || host === "0.0.0.0") {
+      throw new Error(`Invalid production NEXT_PUBLIC_API_BASE_URL: ${configured}`);
+    }
+    return configured.replace(/\/+$/, "");
+  }
+
+  return (configured || "http://localhost:8000").replace(/\/+$/, "");
+}
+
+export const API_BASE_URL = resolveApiBaseUrl();
 export const API_V1_BASE = `${API_BASE_URL}/api/v1`;
 
 const TOKEN_STORAGE_KEY = "rag_notebook_token";

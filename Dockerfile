@@ -27,7 +27,8 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONPATH=/app \
-    PATH="/opt/venv/bin:$PATH"
+    PATH="/opt/venv/bin:$PATH" \
+    HF_HOME=/opt/hf_cache
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
@@ -39,16 +40,19 @@ COPY --from=builder /opt/venv /opt/venv
 # Create non-root user and application directories
 RUN groupadd -g 10001 appuser && \
     useradd -u 10001 -g appuser -m -d /home/appuser -s /bin/bash appuser && \
-    mkdir -p /app/uploads && \
-    chown -R appuser:appuser /app
+    mkdir -p /app/uploads /opt/hf_cache && \
+    python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')" && \
+    chown -R appuser:appuser /app /opt/hf_cache
 
 # Copy application files and Alembic migrations
 COPY --chown=appuser:appuser backend/app /app/app
 COPY --chown=appuser:appuser backend/alembic /app/alembic
 COPY --chown=appuser:appuser backend/alembic.ini /app/alembic.ini
 
+ENV HF_HUB_OFFLINE=1
+
 USER appuser
 
 EXPOSE 8000
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers"]
