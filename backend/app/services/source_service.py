@@ -13,6 +13,7 @@ from app.repo.source_repo import (
 )
 from app.rag.vector_store import VectorStore
 from app.core.config import settings
+from app.services.storage import get_storage_backend
 
 UPLOAD_DIR = Path(settings.UPLOAD_DIR)
 MAX_FILE_SIZE = 10 * 1024 * 1024
@@ -98,32 +99,28 @@ def upload_source(
             detail="Uploaded file is not a valid PDF",
         )
 
-    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-
+    storage = get_storage_backend(lambda: Path(UPLOAD_DIR))
     source_id = uuid.uuid4()
-    safe_filename = f"{source_id}.pdf"
-    file_path = UPLOAD_DIR / safe_filename
+    object_key = f"{user_id}/{notebook.id}/{source_id}.pdf"
+    stored_path = storage.save(object_key, file_bytes)
 
     source = Source(
         id=source_id,
         notebook_id=notebook.id,
         user_id=user_id,
         filename=safe_display_filename,
-        file_path=str(file_path),
+        file_path=stored_path,
         file_size=len(file_bytes),
         file_type="pdf",
-        status="PENDING",
+        status="PROCESSING",
     )
 
     try:
-        with file_path.open("wb") as saved_file:
-            saved_file.write(file_bytes)
-
         saved_source = create_source(db, source)
         return saved_source
 
     except Exception:
-        file_path.unlink(missing_ok=True)
+        storage.finalize_delete(stored_path, None)
         db.rollback()
         raise
 
@@ -147,14 +144,9 @@ def delete_source_by_id(
             detail="Source not found",
         )
 
-    file_path = Path(source.file_path)
-    quarantine_path = None
-
-    if file_path.exists():
-        quarantine_path = file_path.with_name(
-            f".{file_path.name}.deleting"
-        )
-        file_path.replace(quarantine_path)
+    storage = get_storage_backend(lambda: Path(UPLOAD_DIR))
+    stored_path = source.file_path
+    quarantine_token = storage.quarantine(stored_path)
 
     try:
         vector_store = VectorStore(url=settings.QDRANT_URL)
@@ -173,18 +165,7 @@ def delete_source_by_id(
 
     except Exception:
         db.rollback()
-
-        if (
-            quarantine_path is not None
-            and quarantine_path.exists()
-            and not file_path.exists()
-        ):
-            quarantine_path.replace(file_path)
-
+        storage.restore(stored_path, quarantine_token)
         raise
 
-    if quarantine_path is not None:
-        try:
-            quarantine_path.unlink(missing_ok=True)
-        except OSError:
-            pass
+    storage.finalize_delete(stored_path, quarantine_token)

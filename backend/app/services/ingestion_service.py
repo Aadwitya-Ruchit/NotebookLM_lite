@@ -15,6 +15,8 @@ from app.rag.document_processor import (
 from app.rag.embedding_service import EmbeddingService, get_embedding_service
 from app.rag.vector_store import VectorStore
 from app.repo.source_repo import get_source_by_id
+from app.services import source_service
+from app.services.storage import StorageBackend, get_storage_backend
 
 logger = logging.getLogger(__name__)
 
@@ -28,17 +30,20 @@ class IngestionService:
         chunker: DocumentChunker | None = None,
         embedding_service: EmbeddingService | None = None,
         vector_store: VectorStore | None = None,
+        storage: StorageBackend | None = None,
     ) -> None:
         self.document_processor = document_processor or DocumentProcessor()
         self.chunker = chunker or DocumentChunker()
         self.embedding_service = embedding_service or get_embedding_service()
         self.vector_store = vector_store or VectorStore(url=settings.QDRANT_URL)
+        self.storage = storage or get_storage_backend(lambda: Path(source_service.UPLOAD_DIR))
 
     def prepare_chunks_from_source(
         self,
         db: Session,
         source_id: UUID,
         user_id: UUID,
+        allow_processing: bool = False,
     ):
         source = get_source_by_id(
             db=db,
@@ -58,15 +63,19 @@ class IngestionService:
                 detail="Unsupported source type",
             )
 
-        file_path = Path(source.file_path)
-
-        if not file_path.is_file():
+        storage = getattr(self, "storage", None) or get_storage_backend(
+            lambda: Path(source_service.UPLOAD_DIR)
+        )
+        if not storage.exists(source.file_path):
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Source file not found",
             )
 
-        if source.status == "PROCESSING":
+        if source.status == "COMPLETED" and allow_processing:
+            return []
+
+        if source.status == "PROCESSING" and not allow_processing:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="Source ingestion is already in progress",
@@ -79,7 +88,8 @@ class IngestionService:
             source.error_message = None
             db.commit()
 
-            extracted_document = self.document_processor.process(file_path)
+            with storage.open_local_path(source.file_path) as local_path:
+                extracted_document = self.document_processor.process(local_path)
 
             chunks = self.chunker.chunk_document(
                 extracted_document,
@@ -112,12 +122,12 @@ class IngestionService:
 
             self.vector_store.ensure_collection()
 
-            if previous_status in {"COMPLETED", "FAILED"}:
-                self.vector_store.delete_source_chunks(
-                    user_id=source.user_id,
-                    notebook_id=source.notebook_id,
-                    source_id=source.id,
-                )
+            # Always delete existing source vectors before upserting so retries cannot duplicate chunks.
+            self.vector_store.delete_source_chunks(
+                user_id=source.user_id,
+                notebook_id=source.notebook_id,
+                source_id=source.id,
+            )
 
             self.vector_store.upsert_chunks(
                 vectors=vectors,

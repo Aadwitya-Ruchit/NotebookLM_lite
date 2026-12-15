@@ -90,16 +90,16 @@ class NotebookService:
             user_id=user_id,
         )
 
-        quarantined: list[tuple[Path, Path]] = []
+        from app.services import source_service
+        from app.services.storage import get_storage_backend
+
+        storage = get_storage_backend(lambda: Path(source_service.UPLOAD_DIR))
+        quarantined: list[tuple[str, str | None]] = []
         for source in notebook.sources:
             if source.file_path:
-                file_path = Path(source.file_path)
-                if file_path.exists():
-                    quarantine_path = file_path.with_name(
-                        f".{file_path.name}.deleting"
-                    )
-                    file_path.replace(quarantine_path)
-                    quarantined.append((file_path, quarantine_path))
+                token = storage.quarantine(source.file_path)
+                if token is not None:
+                    quarantined.append((source.file_path, token))
 
         try:
             vector_store = VectorStore(url=settings.QDRANT_URL)
@@ -117,19 +117,9 @@ class NotebookService:
             )
         except Exception:
             db.rollback()
-            for file_path, quarantine_path in quarantined:
-                if (
-                    quarantine_path.exists()
-                    and not file_path.exists()
-                ):
-                    try:
-                        quarantine_path.replace(file_path)
-                    except OSError:
-                        pass
+            for stored_path, token in quarantined:
+                storage.restore(stored_path, token)
             raise
 
-        for _, quarantine_path in quarantined:
-            try:
-                quarantine_path.unlink(missing_ok=True)
-            except OSError:
-                pass
+        for stored_path, token in quarantined:
+            storage.finalize_delete(stored_path, token)
