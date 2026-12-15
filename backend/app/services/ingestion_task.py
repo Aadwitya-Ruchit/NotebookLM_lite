@@ -47,6 +47,7 @@ def run_ingestion_task(
                     db=db,
                     source_id=source_id,
                     user_id=user_id,
+                    allow_processing=True,
                 )
             except Exception:
                 # IngestionService records expected processing failures.

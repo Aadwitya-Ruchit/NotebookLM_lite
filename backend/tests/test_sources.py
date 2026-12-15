@@ -46,7 +46,7 @@ def test_upload_and_list_pdf_source(client, tmp_path, monkeypatch):
     assert source["filename"] == "test.pdf"
     assert source["file_size"] == len(pdf_content)
     assert source["file_type"] == "pdf"
-    assert source["status"] == "PENDING"
+    assert source["status"] == "PROCESSING"
     assert Path(tmp_path, f'{source["id"]}.pdf').exists()
 
     list_response = client.get(

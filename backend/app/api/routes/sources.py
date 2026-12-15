@@ -13,10 +13,12 @@ from fastapi import (
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
+from app.core.config import settings
 from app.core.correlation import get_request_id
 from app.core.database import get_db
 from app.models.user import User
 from app.schemas.source import SourceResponse
+from app.services.cloud_tasks import enqueue_ingestion_task
 from app.services.source_service import (
     upload_source,
     delete_source_by_id,
@@ -27,6 +29,10 @@ from app.services.ingestion_task import run_ingestion_task
 
 def get_ingestion_task():
     return run_ingestion_task
+
+
+def get_task_enqueuer():
+    return enqueue_ingestion_task
 
 
 router = APIRouter(
@@ -47,6 +53,7 @@ def upload_notebook_source(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
     ingestion_task=Depends(get_ingestion_task),
+    task_enqueuer=Depends(get_task_enqueuer),
 ):
     source = upload_source(
         db=db,
@@ -55,12 +62,29 @@ def upload_notebook_source(
         file=file,
     )
 
-    background_tasks.add_task(
-        ingestion_task,
-        source_id=source.id,
-        user_id=current_user.id,
-        request_id=get_request_id(),
-    )
+    request_id = get_request_id()
+    if settings.TASK_DISPATCHER.strip().lower() == "cloud_tasks":
+        try:
+            task_enqueuer(
+                source_id=source.id,
+                user_id=current_user.id,
+                request_id=request_id,
+            )
+        except Exception as exc:
+            source.status = "FAILED"
+            source.error_message = "Failed to enqueue ingestion task"
+            db.commit()
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Failed to enqueue ingestion task",
+            ) from exc
+    else:
+        background_tasks.add_task(
+            ingestion_task,
+            source_id=source.id,
+            user_id=current_user.id,
+            request_id=request_id,
+        )
 
     return source
 
