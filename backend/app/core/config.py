@@ -23,12 +23,29 @@ class Settings(BaseSettings):
     ALLOW_INSECURE_CORS_LOCALHOST: bool = False
 
     DATABASE_URL: str = ""
+    DATABASE_URL_UNPOOLED: str = ""
     TEST_DATABASE_URL: str = ""
     SECRET_KEY: str = ""
     QDRANT_URL: str = "http://localhost:6333"
     QDRANT_API_KEY: str = ""
     QDRANT_COLLECTION: str = "rag_notebook_chunks"
     UPLOAD_DIR: str = "uploads"
+    STORAGE_BACKEND: str = "local"
+    R2_ENDPOINT_URL: str = ""
+    R2_ACCESS_KEY_ID: str = ""
+    R2_SECRET_ACCESS_KEY: str = ""
+    R2_BUCKET_NAME: str = ""
+    R2_REGION: str = "auto"
+
+    # Background ingestion dispatch ("local" for dev, "cloud_tasks" for Cloud Run)
+    TASK_DISPATCHER: str = "local"
+    GCP_PROJECT_ID: str = ""
+    CLOUD_TASKS_QUEUE: str = ""
+    CLOUD_TASKS_REGION: str = ""
+    CLOUD_TASKS_WORKER_URL: str = ""
+    CLOUD_TASKS_SERVICE_ACCOUNT_EMAIL: str = ""
+    CLOUD_TASKS_OIDC_AUDIENCE: str = ""
+    CLOUD_TASKS_MAX_ATTEMPTS: int = 5
     # Calibrated noise floor for all-MiniLM-L6-v2 cosine search (0.30 preserves 100% recall on golden set; set None to disable)
     RETRIEVAL_SCORE_THRESHOLD: float | None = 0.30
     ADMIN_EMAIL: str = "admin@example.com"
@@ -144,6 +161,21 @@ def validate_runtime_settings(cfg: Settings | None = None) -> None:
             f"Production DATABASE_URL must not target development/test database {db_name!r}."
         )
 
+    unpooled_url = (target.DATABASE_URL_UNPOOLED or "").strip()
+    if not unpooled_url:
+        raise ValueError("DATABASE_URL_UNPOOLED must be configured in production.")
+    unpooled_parsed = urlparse(unpooled_url)
+    unpooled_host = (unpooled_parsed.hostname or "").lower()
+    if "-pooler" in unpooled_host:
+        raise ValueError(
+            "Production DATABASE_URL_UNPOOLED must not use a PgBouncer '-pooler' hostname."
+        )
+    unpooled_name = unpooled_parsed.path.lstrip("/").lower()
+    if unpooled_name in {"rag_notebook", "rag_notebook_test"}:
+        raise ValueError(
+            f"Production DATABASE_URL_UNPOOLED must not target development/test database {unpooled_name!r}."
+        )
+
     qdrant_url = (target.QDRANT_URL or "").strip()
     if not qdrant_url:
         raise ValueError("QDRANT_URL must be configured in production.")
@@ -155,3 +187,42 @@ def validate_runtime_settings(cfg: Settings | None = None) -> None:
         raise ValueError(
             "Production QDRANT_URL must not target local development Qdrant on localhost."
         )
+
+    storage_backend = (target.STORAGE_BACKEND or "local").strip().lower()
+    if storage_backend not in {"r2", "s3"}:
+        raise ValueError(
+            "Production STORAGE_BACKEND must be 'r2' or 's3' (local filesystem storage is forbidden in production)."
+        )
+
+    endpoint = (target.R2_ENDPOINT_URL or "").strip()
+    if not endpoint.startswith("https://"):
+        raise ValueError("R2_ENDPOINT_URL must use HTTPS when STORAGE_BACKEND is r2/s3.")
+    for field_name in ("R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET_NAME"):
+        val = (getattr(target, field_name, "") or "").strip()
+        if not val or any(m in val.lower() for m in _PLACEHOLDER_MARKERS):
+            raise ValueError(
+                f"{field_name} must be configured with a non-placeholder value when STORAGE_BACKEND is r2/s3."
+            )
+
+    task_dispatcher = (target.TASK_DISPATCHER or "local").strip().lower()
+    if task_dispatcher != "cloud_tasks":
+        raise ValueError(
+            "Production TASK_DISPATCHER must be 'cloud_tasks' (local BackgroundTasks is forbidden in production)."
+        )
+
+    worker_url = (target.CLOUD_TASKS_WORKER_URL or "").strip()
+    if not worker_url.startswith("https://"):
+        raise ValueError(
+            "CLOUD_TASKS_WORKER_URL must use HTTPS when TASK_DISPATCHER is cloud_tasks."
+        )
+    for field_name in (
+        "GCP_PROJECT_ID",
+        "CLOUD_TASKS_QUEUE",
+        "CLOUD_TASKS_REGION",
+        "CLOUD_TASKS_SERVICE_ACCOUNT_EMAIL",
+    ):
+        val = (getattr(target, field_name, "") or "").strip()
+        if not val or any(m in val.lower() for m in _PLACEHOLDER_MARKERS):
+            raise ValueError(
+                f"{field_name} must be configured with a non-placeholder value when TASK_DISPATCHER is cloud_tasks."
+            )

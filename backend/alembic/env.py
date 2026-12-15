@@ -30,6 +30,11 @@ target_metadata = Base.metadata
 # ... etc.
 
 
+def get_migration_database_url() -> str:
+    """Prefer unpooled direct PostgreSQL URL for Alembic DDL and migration locks."""
+    return (settings.DATABASE_URL_UNPOOLED or "").strip() or settings.DATABASE_URL
+
+
 def run_migrations_offline() -> None:
     """Run migrations in 'offline' mode.
 
@@ -42,7 +47,7 @@ def run_migrations_offline() -> None:
     script output.
 
     """
-    url = settings.DATABASE_URL
+    url = get_migration_database_url()
     context.configure(
         url=url,
         target_metadata=target_metadata,
@@ -56,7 +61,7 @@ def run_migrations_offline() -> None:
 
 def run_migrations_online() -> None:
     connectable = create_engine(
-        settings.DATABASE_URL,
+        get_migration_database_url(),
         poolclass=pool.NullPool,
     )
 
