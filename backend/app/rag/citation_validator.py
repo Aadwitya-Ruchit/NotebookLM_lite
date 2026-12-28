@@ -20,6 +20,16 @@ _ABSTENTION_PHRASES = (
     "could not find",
     "does not contain",
     "do not contain",
+    "doesn't contain",
+    "don't contain",
+    "does not provide",
+    "do not provide",
+    "doesn't provide",
+    "don't provide",
+    "does not specify",
+    "do not specify",
+    "doesn't specify",
+    "don't specify",
     "not enough information",
     "don't have enough information",
     "do not have enough information",
@@ -49,14 +59,111 @@ MIN_CLAIM_TERMS = 3
 MIN_GROUNDING_OVERLAP = 0.25
 
 
+_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+|\n+")
+_CLAUSE_SPLIT_RE = re.compile(
+    r"\s*;\s*|\s*,\s*(?:but|however|while|though|yet)\s+|\s+(?:but|however)\s+",
+    re.IGNORECASE,
+)
+# Only split an abstention clause on "and"/comma when the trailing fragment looks like a factual clause.
+_ABSTENTION_TAIL_SPLIT_RE = re.compile(
+    r",\s*(?:and|so|although|though)\s+|\s+and\s+|,\s+",
+    re.IGNORECASE,
+)
+_FACTUAL_VERB_RE = re.compile(
+    r"\b(?:is|are|was|were|has|have|had|uses|use|used|requires|require|costs|cost|"
+    r"runs|run|supports|support|provides|provide|achieves|achieve|builds|build|"
+    r"includes|include|contains|contain|shows|show|states|state|mentions|mention|"
+    r"specifies|specify|graduated|completed|works|worked|deployed|implemented|"
+    r"created|developed|engineered|hits|hit|lives|born|raised|earns|makes)\b",
+    re.IGNORECASE,
+)
+_FOLLOWUP_INSTRUCTION_RE = re.compile(
+    r"^(?:please\s+(?:upload|provide|check|share|clarify|try|add|specify|refer|ask)\b|"
+    r"you\s+(?:can|may|could)\s+(?:upload|provide|check|share|clarify|try|add|ask|refer)\b|"
+    r"feel\s+free\s+to\b|"
+    r"if\s+you\s+(?:would\s+like|want|have)\b)",
+    re.IGNORECASE,
+)
+
+
+def _split_sentences(text: str) -> list[str]:
+    """Split text into sentence-like segments with citation brackets removed."""
+    cleaned = _ANY_REF_RE.sub("", text or "")
+    return [part.strip() for part in _SENTENCE_SPLIT_RE.split(cleaned) if part.strip()]
+
+
+def _is_abstention_text(text: str) -> bool:
+    """Return True when a segment contains an abstention phrase."""
+    lowered = text.lower()
+    return any(phrase in lowered for phrase in _ABSTENTION_PHRASES)
+
+
+def _is_followup_instruction(text: str) -> bool:
+    """Return True for polite non-factual user guidance without numeric claims."""
+    stripped = text.strip()
+    return bool(
+        stripped
+        and not _factual_numbers(stripped)
+        and _FOLLOWUP_INSTRUCTION_RE.match(stripped)
+    )
+
+
+def _split_abstention_clause(clause: str) -> list[str]:
+    """Separate trailing factual clauses joined to an abstention via 'and' or comma splice."""
+    parts = [clause]
+    for match in _ABSTENTION_TAIL_SPLIT_RE.finditer(clause):
+        left = clause[: match.start()].strip()
+        right = clause[match.end() :].strip()
+        if not left or not right or not _is_abstention_text(left):
+            continue
+        if _FACTUAL_VERB_RE.search(right) or _factual_numbers(right):
+            parts = [left, *_split_abstention_clause(right)]
+            break
+    return parts
+
+
+def _factual_clauses(text: str, *, skip_followup: bool = False) -> list[str]:
+    """Return non-abstention clauses from sentence-split text."""
+    clauses: list[str] = []
+    for sentence in _split_sentences(text):
+        if skip_followup and _is_followup_instruction(sentence):
+            continue
+        for clause in _CLAUSE_SPLIT_RE.split(sentence):
+            stripped = clause.strip()
+            if not stripped:
+                continue
+            if _is_abstention_text(stripped):
+                for part in _split_abstention_clause(stripped):
+                    if not _is_abstention_text(part):
+                        clauses.append(part)
+            else:
+                clauses.append(stripped)
+    return clauses
+
+
+def _has_factual_claim(text: str) -> bool:
+    """Return True when any non-abstention clause makes a substantive factual claim."""
+    skip_followup = _is_abstention_text(text)
+    return any(
+        len(_content_terms(clause)) >= MIN_CLAIM_TERMS or bool(_factual_numbers(clause))
+        for clause in _factual_clauses(text, skip_followup=skip_followup)
+    )
+
+
 def _content_terms(text: str) -> set[str]:
     words = re.findall(r"[a-z0-9_]{3,}", text.lower())
     return {w[:5] if len(w) > 6 else w for w in words if w not in _STOPWORDS}
 
 
-def _factual_numbers(text: str) -> set[str]:
-    """Extract factual numbers while ignoring markdown ordered-list prefixes."""
+def _factual_numbers(text: str, verified_pages: set[str] | None = None) -> set[str]:
+    """Extract factual numbers while ignoring list prefixes and verified prose page refs."""
     cleaned = re.sub(r"(?m)^\s*\d+[.)]\s+", "", text)
+    if verified_pages:
+        def _strip_verified_page(match: re.Match[str]) -> str:
+            return "" if match.group(1) in verified_pages else match.group(0)
+
+        cleaned = re.sub(r"\bpages?\s+(\d+)\b", _strip_verified_page, cleaned, flags=re.IGNORECASE)
+        cleaned = re.sub(r"\bp\.?\s*(\d+)\b", _strip_verified_page, cleaned, flags=re.IGNORECASE)
     raw = re.findall(r"\b\d+(?:,\d{3})*(?:\.\d+)?\b", cleaned)
     return {n.replace(",", "") for n in raw}
 
@@ -138,15 +245,40 @@ def _resolve_marker(
     if note_entry is None:
         return None, "invalid_source_reference", f"Cited note_id={nid} was not retrieved."
 
-    expected_title = note_entry.get("title")
-    if isinstance(expected_title, str) and expected_title.strip():
-        if cited_title.lower() != expected_title.strip().lower():
-            return (
-                None,
-                "mismatched_source",
-                f"Note title mismatch for note_id={nid}: cited '{cited_title}', expected '{expected_title.strip()}'.",
-            )
+    raw_expected_title = note_entry.get("title")
+    expected_title = (
+        raw_expected_title.strip() if isinstance(raw_expected_title, str) else ""
+    ) or "Untitled note"
+    if cited_title.lower() != expected_title.lower():
+        return (
+            None,
+            "mismatched_source",
+            f"Note title mismatch for note_id={nid}: cited '{cited_title}', expected '{expected_title}'.",
+        )
     return note_entry["texts"], None, None
+
+
+def _grounding_failure(
+    claim_text: str,
+    cited_text: str,
+    cited_pages: set[str],
+) -> str | None:
+    """Return an error detail string if claim_text lacks numeric or lexical support."""
+    missing_nums = _factual_numbers(claim_text, verified_pages=cited_pages) - _factual_numbers(
+        cited_text
+    )
+    claim_terms = _content_terms(claim_text)
+    detail_parts: list[str] = []
+    if missing_nums:
+        detail_parts.append(f"ungrounded numbers={sorted(missing_nums)}")
+    if len(claim_terms) >= MIN_CLAIM_TERMS:
+        cited_terms = _content_terms(cited_text)
+        overlap = len(claim_terms & cited_terms) / len(claim_terms)
+        if overlap < MIN_GROUNDING_OVERLAP:
+            detail_parts.append(f"term_overlap={overlap:.2f}<{MIN_GROUNDING_OVERLAP}")
+    if not detail_parts:
+        return None
+    return f"Cited claim lacks support in referenced chunk text ({', '.join(detail_parts)})."
 
 
 def validate_inline_citations(
@@ -158,8 +290,9 @@ def validate_inline_citations(
     has_retrieved_text = bool(
         lookup["by_filename_page"] or lookup["by_source_id_page"] or lookup["by_note_id"]
     )
-    lowered = (answer_text or "").lower()
-    is_abstention = any(phrase in lowered for phrase in _ABSTENTION_PHRASES)
+    is_abstention = _is_abstention_text(answer_text or "") and not _has_factual_claim(
+        answer_text or ""
+    )
 
     raw_refs = list(_ANY_REF_RE.finditer(answer_text or ""))
     errors: list[str] = []
@@ -204,9 +337,11 @@ def validate_inline_citations(
     # Group consecutive citation markers (e.g., stacked at end of sentence/paragraph) and check claim support.
     pos = 0
     idx = 0
+    all_valid_cited_texts: list[str] = []
+    all_valid_cited_pages: set[str] = set()
     while idx < len(resolved_markers):
         first_match, _ = resolved_markers[idx]
-        claim_text = (answer_text[pos:first_match.start()] or "").strip()
+        raw_claim_text = (answer_text[pos:first_match.start()] or "").strip()
         group = [resolved_markers[idx]]
         nxt = idx + 1
         while nxt < len(resolved_markers):
@@ -219,6 +354,23 @@ def validate_inline_citations(
         pos = group[-1][0].end()
         idx = nxt
 
+        cited_pages: set[str] = set()
+        for m, texts in group:
+            if texts is not None:
+                all_valid_cited_texts.extend(texts)
+            sm = _STRICT_MARKER_RE.fullmatch(m.group(0))
+            if sm is not None:
+                pg = (sm.group("src_page") or sm.group("id_page") or "").strip()
+                if pg and texts is not None:
+                    cited_pages.add(pg)
+                    all_valid_cited_pages.add(pg)
+
+        # Drop abstention clauses so missing-info remarks do not dilute factual claim grounding.
+        claim_text = (
+            "\n".join(_factual_clauses(raw_claim_text, skip_followup=True)).strip()
+            if _is_abstention_text(raw_claim_text)
+            else raw_claim_text
+        )
         if not claim_text:
             continue
 
@@ -227,24 +379,24 @@ def validate_inline_citations(
             continue
 
         cited_text = " ".join(t for _, texts in group if texts for t in texts)
-        claim_terms = _content_terms(claim_text)
-        if len(claim_terms) < MIN_CLAIM_TERMS:
-            continue
+        failure_detail = _grounding_failure(claim_text, cited_text, cited_pages)
+        if failure_detail is not None:
+            add_failure("unsupported_claim", failure_detail)
 
-        cited_terms = _content_terms(cited_text)
-        overlap = len(claim_terms & cited_terms) / len(claim_terms)
-        missing_nums = _factual_numbers(claim_text) - _factual_numbers(cited_text)
-
-        if missing_nums or overlap < MIN_GROUNDING_OVERLAP:
-            detail_parts = []
-            if missing_nums:
-                detail_parts.append(f"ungrounded numbers={sorted(missing_nums)}")
-            if overlap < MIN_GROUNDING_OVERLAP:
-                detail_parts.append(f"term_overlap={overlap:.2f}<{MIN_GROUNDING_OVERLAP}")
-            add_failure(
-                "unsupported_claim",
-                f"Cited claim lacks support in referenced chunk text ({', '.join(detail_parts)}).",
+    # Also validate trailing factual claims after the final citation marker.
+    trailing_raw = (answer_text[pos:] or "").lstrip(" \t\r\n.,;:")
+    if trailing_raw and all_valid_cited_texts:
+        trailing_claim = "\n".join(
+            _factual_clauses(trailing_raw, skip_followup=True)
+        ).strip()
+        if trailing_claim:
+            failure_detail = _grounding_failure(
+                trailing_claim,
+                " ".join(all_valid_cited_texts),
+                all_valid_cited_pages,
             )
+            if failure_detail is not None:
+                add_failure("unsupported_claim", failure_detail)
 
     return {
         "is_valid": len(errors) == 0,
