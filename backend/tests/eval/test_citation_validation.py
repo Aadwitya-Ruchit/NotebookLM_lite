@@ -208,7 +208,10 @@ def test_chat_service_generated_citations_pass_validation():
     retriever.retrieve.return_value = retrieved
 
     llm_provider = Mock()
-    llm_provider.generate.return_value = "NovaTree uses an LSM-tree and 5 nodes."
+    llm_provider.generate.return_value = (
+        "NovaTree uses a two-tier LSM-tree layout [Source: nebuladb_architecture.pdf | Page: 1] "
+        "and requires 5 nodes. [Note: Cluster Deployment | Note ID: note-deploy-1]"
+    )
 
     service = ChatService(retriever=retriever, llm_provider=llm_provider)
     response = service.answer(
@@ -354,3 +357,254 @@ def test_chat_service_runs_runtime_citation_validation_and_records_metrics(caplo
     assert len(cit_events) == 1
     assert cit_events[0]["is_valid"] is True
     metrics_collector.reset()
+
+
+def test_inline_validator_recognizes_provide_abstentions_and_still_checks_normal_answers():
+    from app.rag.citation_validator import validate_inline_citations
+
+    retrieved = _sample_retrieved_chunks()
+
+    abstention_answers = [
+        "The document does not provide this information.",
+        "The uploaded files do not provide an answer.",
+        "The notebook context does not specify the exact model name.",
+        "The supplied sources do not specify that value.",
+        "The document doesn't specify this detail.",
+        "The notebook context does not contain any information about that.",
+        "I couldn't find enough information in the context.",
+        "This detail is not mentioned in the supplied context.",
+    ]
+    for answer in abstention_answers:
+        res = validate_inline_citations(answer, retrieved)
+        assert res["is_abstention"] is True, f"Expected abstention for: {answer}"
+        assert res["is_valid"] is True, f"Expected valid abstention for: {answer}"
+        assert res["requires_citations"] is False
+
+    # Normal factual answers without citations must still fail validation.
+    normal = validate_inline_citations(
+        "NovaTree uses a two-tier LSM-tree layout and specifies 5 nodes.",
+        retrieved,
+    )
+    assert normal["is_abstention"] is False
+    assert normal["is_valid"] is False
+    assert normal["requires_citations"] is True
+    assert "missing_citations" in normal["failure_categories"]
+
+
+def test_inline_validator_allows_verified_prose_page_ref_but_rejects_unverified_page():
+    from app.rag.citation_validator import validate_inline_citations
+
+    retrieved = _sample_retrieved_chunks()
+    verified_ref = validate_inline_citations(
+        "NovaTree uses a two-tier LSM-tree layout, found on page 1 of the document. "
+        "[Source: nebuladb_architecture.pdf | Page: 1]",
+        retrieved,
+    )
+    assert verified_ref["is_valid"] is True
+    assert verified_ref["failure_categories"] == []
+
+    wrong_page_prose = validate_inline_citations(
+        "NovaTree uses a two-tier LSM-tree layout, found on page 99 of the document. "
+        "[Source: nebuladb_architecture.pdf | Page: 1]",
+        retrieved,
+    )
+    assert wrong_page_prose["is_valid"] is False
+    assert "unsupported_claim" in wrong_page_prose["failure_categories"]
+
+
+def test_inline_validator_does_not_bypass_partial_abstention_claims():
+    from app.rag.citation_validator import validate_inline_citations
+
+    retrieved = _sample_retrieved_chunks()
+
+    # Pure abstention stays valid without citations.
+    pure = validate_inline_citations(
+        "The document does not specify the user's date of birth.",
+        retrieved,
+    )
+    assert pure["is_abstention"] is True
+    assert pure["is_valid"] is True
+    assert pure["requires_citations"] is False
+
+    # Partial abstention (multi-sentence) must still require citations for factual claims.
+    multi = validate_inline_citations(
+        "The document does not specify the user's date of birth. "
+        "NovaTree uses a two-tier LSM-tree layout with 5 nodes.",
+        retrieved,
+    )
+    assert multi["is_abstention"] is False
+    assert multi["is_valid"] is False
+    assert multi["requires_citations"] is True
+    assert "missing_citations" in multi["failure_categories"]
+
+    # Partial abstention (same sentence with conjunction) must also require citations.
+    conj = validate_inline_citations(
+        "The document does not specify the date of birth, but NovaTree uses a two-tier LSM-tree layout.",
+        retrieved,
+    )
+    assert conj["is_abstention"] is False
+    assert conj["is_valid"] is False
+    assert "missing_citations" in conj["failure_categories"]
+
+    # Abstention remark + valid cited factual claim passes without dilution.
+    cited_ok = validate_inline_citations(
+        "The document does not specify the user's date of birth. "
+        "NovaTree uses a two-tier LSM-tree layout. [Source: nebuladb_architecture.pdf | Page: 1]",
+        retrieved,
+    )
+    assert cited_ok["is_valid"] is True
+    assert cited_ok["valid_citation_count"] == 1
+
+    # Abstention remark + unsupported cited factual claim still fails validation.
+    cited_bad = validate_inline_citations(
+        "The document does not specify the user's date of birth. "
+        "Quantum routers achieve 9000 petabits per second throughput. [Source: nebuladb_architecture.pdf | Page: 1]",
+        retrieved,
+    )
+    assert cited_bad["is_valid"] is False
+    assert "unsupported_claim" in cited_bad["failure_categories"]
+
+
+def test_inline_validator_phase_1_2_regression_cases():
+    from app.rag.citation_validator import validate_inline_citations
+
+    retrieved = [
+        {
+            "text": "NovaTree uses a two-tier LSM-tree layout with 5 nodes. React.js and FastAPI are used.",
+            "score": 0.9,
+            "metadata": {
+                "content_type": "source",
+                "source_id": "s1",
+                "filename": "doc.pdf",
+                "page": 1,
+            },
+        },
+        {
+            "text": "Untitled content here.",
+            "score": 0.8,
+            "metadata": {
+                "content_type": "note",
+                "note_id": "n-empty",
+                "title": "",
+            },
+        },
+    ]
+
+    # 1. Factual claim after the final citation marker.
+    tail_bad = validate_inline_citations(
+        "NovaTree uses a two-tier LSM-tree layout. [Source: doc.pdf | Page: 1] "
+        "Quantum routers hit 9000 petabits in Berlin.",
+        retrieved,
+    )
+    assert tail_bad["is_valid"] is False
+    assert tail_bad["is_abstention"] is False
+    assert tail_bad["valid_citation_count"] == 1
+    assert "unsupported_claim" in tail_bad["failure_categories"]
+
+    # 2. Factual claim joined to an abstention with "and".
+    abst_and = validate_inline_citations(
+        "The document does not specify DOB and NovaTree uses a two-tier LSM-tree layout.",
+        retrieved,
+    )
+    assert abst_and["is_valid"] is False
+    assert abst_and["is_abstention"] is False
+    assert "missing_citations" in abst_and["failure_categories"]
+
+    # 3. Comma-separated factual claim following an abstention.
+    abst_comma = validate_inline_citations(
+        "The document does not specify DOB, NovaTree uses a two-tier LSM-tree layout.",
+        retrieved,
+    )
+    assert abst_comma["is_valid"] is False
+    assert abst_comma["is_abstention"] is False
+    assert "missing_citations" in abst_comma["failure_categories"]
+
+    # 4. Abstention followed by unsupported numerical claim (same sentence, cited).
+    abst_bad_num = validate_inline_citations(
+        "The document does not specify ISBN, and system costs 999 dollars monthly. "
+        "[Source: doc.pdf | Page: 1]",
+        retrieved,
+    )
+    assert abst_bad_num["is_valid"] is False
+    assert abst_bad_num["valid_citation_count"] == 1
+    assert "unsupported_claim" in abst_bad_num["failure_categories"]
+
+    # 5. Short factual numerical claim (< MIN_CLAIM_TERMS).
+    short_num = validate_inline_citations(
+        "Costs 999. [Source: doc.pdf | Page: 1]",
+        retrieved,
+    )
+    assert short_num["is_valid"] is False
+    assert short_num["valid_citation_count"] == 1
+    assert "unsupported_claim" in short_num["failure_categories"]
+
+    # Supported short numeric claim stays valid.
+    short_ok = validate_inline_citations(
+        "5 nodes. [Source: doc.pdf | Page: 1]",
+        retrieved,
+    )
+    assert short_ok["is_valid"] is True
+    assert short_ok["failure_categories"] == []
+
+    # 6. Polite follow-up instruction after pure abstention stays valid.
+    pure_polite = validate_inline_citations(
+        "The document does not contain that info. Please upload a relevant document.",
+        retrieved,
+    )
+    assert pure_polite["is_valid"] is True
+    assert pure_polite["is_abstention"] is True
+    assert pure_polite["failure_categories"] == []
+
+    # 7. Pure abstention listing absent noun phrases joined by "and"/commas stays valid.
+    pure_list = validate_inline_citations(
+        "The document does not specify the user's name, address, and date of birth.",
+        retrieved,
+    )
+    assert pure_list["is_valid"] is True
+    assert pure_list["is_abstention"] is True
+    assert pure_list["failure_categories"] == []
+
+    # 8. Mixed valid and invalid markers fail validation with valid_citation_count=1.
+    mixed = validate_inline_citations(
+        "NovaTree uses a two-tier LSM-tree layout. [Source: doc.pdf | Page: 1] "
+        "[Source: fake.pdf | Page: 9]",
+        retrieved,
+    )
+    assert mixed["is_valid"] is False
+    assert mixed["valid_citation_count"] == 1
+    assert "invalid_source_reference" in mixed["failure_categories"]
+
+    # 9. Numbered and bullet lists with valid citation pass; uncited after abstention fail.
+    for list_ok in (
+        "1. NovaTree uses a two-tier LSM-tree layout.\n2. React.js and FastAPI are used.\n[Source: doc.pdf | Page: 1]",
+        "- NovaTree uses a two-tier LSM-tree layout.\n- React.js and FastAPI are used.\n[Source: doc.pdf | Page: 1]",
+    ):
+        res = validate_inline_citations(list_ok, retrieved)
+        assert res["is_valid"] is True
+        assert res["failure_categories"] == []
+
+    for list_bad in (
+        "The document does not specify DOB.\n1. NovaTree uses LSM-tree.\n2. FastAPI builds APIs.",
+        "The document does not specify DOB.\n- NovaTree uses LSM-tree\n- FastAPI builds APIs",
+    ):
+        res = validate_inline_citations(list_bad, retrieved)
+        assert res["is_valid"] is False
+        assert res["is_abstention"] is False
+        assert "missing_citations" in res["failure_categories"]
+
+    # 10. Multiple factual claims in one sentence with an ungrounded number fail.
+    multi_sent = validate_inline_citations(
+        "NovaTree uses a two-tier LSM-tree layout, and it costs 999 dollars monthly. "
+        "[Source: doc.pdf | Page: 1]",
+        retrieved,
+    )
+    assert multi_sent["is_valid"] is False
+    assert "unsupported_claim" in multi_sent["failure_categories"]
+
+    # 11. Empty note title metadata rejects wrong cited note title.
+    empty_title_bad = validate_inline_citations(
+        "Untitled content here. [Note: Wrong Title | Note ID: n-empty]",
+        retrieved,
+    )
+    assert empty_title_bad["is_valid"] is False
+    assert "mismatched_source" in empty_title_bad["failure_categories"]

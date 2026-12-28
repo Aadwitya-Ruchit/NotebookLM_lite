@@ -86,10 +86,24 @@ class _SpyLLMProvider(BaseLLMProvider):
                 "history": history,
             }
         )
-        return (
+        import re
+
+        if (
+            "[Source: nebuladb_e2e.pdf | Page: 2]" in user_prompt
+            and "[Source: nebuladb_e2e.pdf | Page: 1]" not in user_prompt
+        ):
+            return (
+                "Starlight Consensus runs follower heartbeats every 50 milliseconds. "
+                "[Source: nebuladb_e2e.pdf | Page: 2]"
+            )
+        answer = (
             "NovaTree uses a 128 MB MemTable threshold and production clusters "
-            "require 5 nodes."
+            "require 5 nodes. [Source: nebuladb_e2e.pdf | Page: 1]"
         )
+        note_match = re.search(r"\[Note: [^\]]+\]", user_prompt)
+        if note_match:
+            answer = f"{answer} {note_match.group(0)}"
+        return answer
 
 
 def test_http_rag_pipeline_end_to_end_and_isolation(client, monkeypatch):

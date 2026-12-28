@@ -179,3 +179,89 @@ def test_chat_returns_fallback_without_calling_llm(
     retriever.retrieve.assert_called_once()
     context_builder.build_context.assert_not_called()
     llm_provider.generate.assert_not_called()
+
+
+def test_chat_conversational_and_notebook_history_flow(client, monkeypatch):
+    token = register_and_login(client, "routing_flow@example.com")
+    notebook_id = create_notebook(client, token)
+
+    retriever = Mock()
+    retriever.retrieve.return_value = [
+        {
+            "text": "NebulaDB uses a 128 MB MemTable threshold.",
+            "score": 0.94,
+            "metadata": {
+                "source_id": "src-nebula",
+                "filename": "nebuladb.pdf",
+                "page": 1,
+            },
+        }
+    ]
+    context_builder = Mock()
+    context_builder.build_context.return_value = (
+        "[Source: nebuladb.pdf | Page: 1]\nNebulaDB uses a 128 MB MemTable threshold."
+    )
+    llm_provider = Mock()
+    llm_provider.generate.side_effect = [
+        "I am your notebook assistant.",
+        "Hello! Doing great.",
+        "NebulaDB uses a 128 MB MemTable threshold. [Source: nebuladb.pdf | Page: 1]",
+    ]
+
+    service = ChatService(
+        retriever=retriever,
+        context_builder=context_builder,
+        llm_provider=llm_provider,
+    )
+    monkeypatch.setattr(chat_route, "ChatService", lambda: service)
+
+    # 1. Conversational identity ("Who are you?") without retrieval
+    resp1 = client.post(
+        f"/api/v1/notebooks/{notebook_id}/chat",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"message": "Who are you?"},
+    )
+    assert resp1.status_code == 200
+    d1 = resp1.json()
+    assert d1["answer"] == "I am your notebook assistant."
+    assert d1["sources"] == []
+    conv_id = d1["conversation_id"]
+    assert conv_id is not None
+    retriever.retrieve.assert_not_called()
+
+    # 2. Conversational greeting ("Hello, how are you?") with conversation history
+    resp2 = client.post(
+        f"/api/v1/notebooks/{notebook_id}/chat",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"message": "Hello, how are you?", "conversation_id": conv_id},
+    )
+    assert resp2.status_code == 200
+    d2 = resp2.json()
+    assert d2["answer"] == "Hello! Doing great."
+    assert d2["sources"] == []
+    assert d2["conversation_id"] == conv_id
+    retriever.retrieve.assert_not_called()
+
+    # 3. Notebook-related question in same conversation retrieves & cites PDF, receives history
+    resp3 = client.post(
+        f"/api/v1/notebooks/{notebook_id}/chat",
+        headers={"Authorization": f"Bearer {token}"},
+        json={
+            "message": "What is the MemTable threshold in nebuladb.pdf?",
+            "conversation_id": conv_id,
+        },
+    )
+    assert resp3.status_code == 200
+    d3 = resp3.json()
+    assert "[Source: nebuladb.pdf | Page: 1]" in d3["answer"]
+    assert len(d3["sources"]) == 1
+    assert d3["sources"][0]["filename"] == "nebuladb.pdf"
+    assert d3["sources"][0]["page"] == 1
+    retriever.retrieve.assert_called_once()
+
+    third_call_history = llm_provider.generate.call_args_list[2].kwargs["history"]
+    assert len(third_call_history) == 4
+    assert third_call_history[0] == {"role": "user", "content": "Who are you?"}
+    assert third_call_history[1] == {"role": "assistant", "content": "I am your notebook assistant."}
+    assert third_call_history[2] == {"role": "user", "content": "Hello, how are you?"}
+    assert third_call_history[3] == {"role": "assistant", "content": "Hello! Doing great."}

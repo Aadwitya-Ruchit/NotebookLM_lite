@@ -68,7 +68,9 @@ def test_chat_creates_conversation_and_persists_messages_and_citations(
     context_builder.build_context.return_value = "[Source: python_guide.pdf | Page: 1]\nPython is a modern language."
 
     llm_provider = Mock()
-    llm_provider.generate.return_value = "Python is a great programming language."
+    llm_provider.generate.return_value = (
+        "Python is a great programming language. [Source: python_guide.pdf | Page: 1]"
+    )
 
     chat_service = ChatService(
         retriever=retriever,
@@ -86,7 +88,7 @@ def test_chat_creates_conversation_and_persists_messages_and_citations(
 
     assert response.status_code == 200
     data = response.json()
-    assert data["answer"] == "Python is a great programming language."
+    assert data["answer"] == "Python is a great programming language. [Source: python_guide.pdf | Page: 1]"
     assert "conversation_id" in data
     conversation_id = UUID(data["conversation_id"])
 
@@ -112,7 +114,7 @@ def test_chat_creates_conversation_and_persists_messages_and_citations(
     assert messages[0].citations == []
 
     assert messages[1].role == "assistant"
-    assert messages[1].content == "Python is a great programming language."
+    assert messages[1].content == "Python is a great programming language. [Source: python_guide.pdf | Page: 1]"
     assert len(messages[1].citations) == 1
     assert messages[1].citations[0]["filename"] == "python_guide.pdf"
     assert messages[1].citations[0]["page"] == 1
@@ -137,7 +139,7 @@ def test_chat_with_existing_conversation_persists_follow_up(
     context_builder.build_context.return_value = "[Source: doc.pdf | Page: 1]\nChunk text."
 
     llm_provider = Mock()
-    llm_provider.generate.return_value = "First response."
+    llm_provider.generate.return_value = "First response. [Source: doc.pdf | Page: 1]"
 
     chat_service = ChatService(
         retriever=retriever,
@@ -156,7 +158,7 @@ def test_chat_with_existing_conversation_persists_follow_up(
     conv_id = resp1.json()["conversation_id"]
 
     # Second turn with conversation_id
-    llm_provider.generate.return_value = "Second response."
+    llm_provider.generate.return_value = "Second response. [Source: doc.pdf | Page: 1]"
     resp2 = client.post(
         f"/api/v1/notebooks/{notebook_id}/chat",
         headers={"Authorization": f"Bearer {token}"},
@@ -170,7 +172,7 @@ def test_chat_with_existing_conversation_persists_follow_up(
     passed_history = kwargs["history"]
     assert len(passed_history) == 2
     assert passed_history[0] == {"role": "user", "content": "First query"}
-    assert passed_history[1] == {"role": "assistant", "content": "First response."}
+    assert passed_history[1] == {"role": "assistant", "content": "First response. [Source: doc.pdf | Page: 1]"}
 
     # Verify 4 messages in DB
     messages_resp = client.get(
@@ -182,9 +184,9 @@ def test_chat_with_existing_conversation_persists_follow_up(
     assert len(msgs) == 4
     assert [m["content"] for m in msgs] == [
         "First query",
-        "First response.",
+        "First response. [Source: doc.pdf | Page: 1]",
         "Second query",
-        "Second response.",
+        "Second response. [Source: doc.pdf | Page: 1]",
     ]
 
 
@@ -223,12 +225,12 @@ def test_chat_bounds_history_to_six_messages(client, db, monkeypatch):
 
     retriever = Mock()
     retriever.retrieve.return_value = [
-        {"text": "Text", "score": 0.8, "metadata": {"source_id": "s1", "filename": "f.pdf", "page": 1}}
+        {"text": "Turn 5 response text.", "score": 0.8, "metadata": {"source_id": "s1", "filename": "f.pdf", "page": 1}}
     ]
     context_builder = Mock()
-    context_builder.build_context.return_value = "[Source: f.pdf | Page: 1]\nText"
+    context_builder.build_context.return_value = "[Source: f.pdf | Page: 1]\nTurn 5 response text."
     llm_provider = Mock()
-    llm_provider.generate.return_value = "Turn 5 response."
+    llm_provider.generate.return_value = "Turn 5 response. [Source: f.pdf | Page: 1]"
 
     chat_service = ChatService(
         retriever=retriever,
@@ -604,3 +606,67 @@ def test_list_by_conversation_role_tie_breaker_for_identical_timestamps(client, 
         db=db, conversation_id=conv.id, user_id=user_id, limit=1
     )
     assert [m.role for m in bounded_one] == ["assistant"]
+
+
+def test_failed_citation_validation_persists_safe_fallback_and_empty_citations(
+    client, db, monkeypatch
+):
+    from app.services.chat_service import CITATION_VALIDATION_FALLBACK_MESSAGE
+
+    token = register_and_login(client, "cit_fail_conv@example.com")
+    notebook_id = create_notebook(client, token)
+
+    retriever = Mock()
+    retriever.retrieve.return_value = [
+        {
+            "text": "NovaTree uses a two-tier LSM-tree layout.",
+            "score": 0.91,
+            "metadata": {"source_id": "s1", "filename": "nebula.pdf", "page": 1},
+        },
+        {
+            "text": "Rust focuses on memory safety.",
+            "score": 0.82,
+            "metadata": {"source_id": "s2", "filename": "rust.pdf", "page": 2},
+        },
+    ]
+    context_builder = Mock()
+    context_builder.build_context.return_value = (
+        "[Source: nebula.pdf | Page: 1]\nNovaTree uses a two-tier LSM-tree layout.\n\n"
+        "[Source: rust.pdf | Page: 2]\nRust focuses on memory safety."
+    )
+    bad_answer = (
+        "NovaTree uses a two-tier LSM-tree layout. [Source: nebula.pdf | Page: 1] "
+        "Quantum routers hit 9000 petabits in Berlin. [Source: rust.pdf | Page: 2]"
+    )
+    llm_provider = Mock()
+    llm_provider.generate.side_effect = [bad_answer, bad_answer]
+
+    chat_service = ChatService(
+        retriever=retriever,
+        context_builder=context_builder,
+        llm_provider=llm_provider,
+    )
+    monkeypatch.setattr(chat_route, "ChatService", lambda: chat_service)
+
+    response = client.post(
+        f"/api/v1/notebooks/{notebook_id}/chat",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"message": "Tell me about NovaTree and routers."},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert llm_provider.generate.call_count == 2
+    assert data["answer"] == CITATION_VALIDATION_FALLBACK_MESSAGE
+    assert data["sources"] == []
+
+    conv_id = UUID(data["conversation_id"])
+    assistant_msgs = list(
+        db.scalars(
+            select(Message)
+            .where(Message.conversation_id == conv_id, Message.role == "assistant")
+        ).all()
+    )
+    assert len(assistant_msgs) == 1
+    assert assistant_msgs[0].content == CITATION_VALIDATION_FALLBACK_MESSAGE
+    assert assistant_msgs[0].citations == []
+    assert "9000" not in assistant_msgs[0].content
