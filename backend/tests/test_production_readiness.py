@@ -15,6 +15,10 @@ def _valid_prod_settings(**overrides) -> Settings:
         "DATABASE_URL": "postgresql://rag_prod_user:pw@postgres:5432/rag_notebook_prod",
         "DATABASE_URL_UNPOOLED": "postgresql://rag_prod_user:pw@ep-direct.aws.neon.tech/rag_notebook_prod",
         "QDRANT_URL": "http://qdrant:6333",
+        "QDRANT_API_KEY": "qdrant-prod-api-key",
+        "LLM_API_KEY": "llm-prod-api-key",
+        "LLM_MODEL": "gpt-4o-mini",
+        "TRUSTED_PROXY_HOPS": 1,
         "BACKEND_CORS_ORIGINS": ["https://notes.example.org"],
         "ALLOW_INSECURE_CORS_LOCALHOST": False,
         "STORAGE_BACKEND": "r2",
@@ -116,6 +120,13 @@ def test_runtime_settings_fail_closed_in_production():
     # Local dev Qdrant localhost isolation check
     with pytest.raises(ValueError, match="local development Qdrant"):
         validate_runtime_settings(_valid_prod_settings(QDRANT_URL="http://localhost:6333"))
+
+    # Qdrant API key and LLM settings must be non-empty and non-placeholder in production
+    for field_name in ("QDRANT_API_KEY", "LLM_API_KEY", "LLM_MODEL"):
+        with pytest.raises(ValueError, match=field_name):
+            validate_runtime_settings(_valid_prod_settings(**{field_name: ""}))
+        with pytest.raises(ValueError, match=field_name):
+            validate_runtime_settings(_valid_prod_settings(**{field_name: "your-chosen-model-example"}))
 
     # Local storage and local BackgroundTasks are forbidden in production
     with pytest.raises(ValueError, match="Production STORAGE_BACKEND must be 'r2' or 's3'"):

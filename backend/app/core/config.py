@@ -1,6 +1,7 @@
 
 from urllib.parse import urlparse
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _PLACEHOLDER_MARKERS = (
@@ -46,8 +47,9 @@ class Settings(BaseSettings):
     CLOUD_TASKS_SERVICE_ACCOUNT_EMAIL: str = ""
     CLOUD_TASKS_OIDC_AUDIENCE: str = ""
     CLOUD_TASKS_MAX_ATTEMPTS: int = 5
-    # Calibrated noise floor for all-MiniLM-L6-v2 cosine search (0.30 preserves 100% recall on golden set; set None to disable)
-    RETRIEVAL_SCORE_THRESHOLD: float | None = 0.30
+    # Calibrated noise floor for all-MiniLM-L6-v2 cosine search (set None to disable)
+    RETRIEVAL_SCORE_THRESHOLD: float | None = 0.22
+    RETRIEVAL_TOP_K: int = 12
     ADMIN_EMAIL: str = "admin@example.com"
 
     # Provider-independent LLM configuration
@@ -67,6 +69,7 @@ class Settings(BaseSettings):
     RATE_LIMIT_CHAT: str = "20/minute"
     RATE_LIMIT_NOTES_WRITE: str = "30/minute"
     TRUSTED_PROXIES: list[str] = ["127.0.0.1", "::1"]
+    TRUSTED_PROXY_HOPS: int = Field(default=0, ge=0, le=5)
 
     # Security and resource bounds
     MAX_PDF_PAGES: int = 200
@@ -187,6 +190,13 @@ def validate_runtime_settings(cfg: Settings | None = None) -> None:
         raise ValueError(
             "Production QDRANT_URL must not target local development Qdrant on localhost."
         )
+
+    for field_name in ("QDRANT_API_KEY", "LLM_API_KEY", "LLM_MODEL"):
+        val = (getattr(target, field_name, "") or "").strip()
+        if not val or any(m in val.lower() for m in _PLACEHOLDER_MARKERS):
+            raise ValueError(
+                f"{field_name} must be configured with a non-placeholder value in production."
+            )
 
     storage_backend = (target.STORAGE_BACKEND or "local").strip().lower()
     if storage_backend not in {"r2", "s3"}:

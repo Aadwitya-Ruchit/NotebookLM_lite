@@ -81,6 +81,53 @@ def test_client_ip_extraction_and_proxy_trust():
     assert extract_client_ip(scope_with_ports, trusted) == "198.51.100.20"
 
 
+def test_client_ip_extraction_trusted_proxy_hops():
+    # Dynamic direct IP (simulating Cloud Run GFE / managed proxy not in TRUSTED_PROXIES)
+    dynamic_direct = ("169.254.1.1", 54321)
+
+    # 1. TRUSTED_PROXY_HOPS=1: ignores spoofed leftmost IP and returns rightmost hop
+    scope_spoofed = {
+        "type": "http",
+        "client": dynamic_direct,
+        "headers": [(b"x-forwarded-for", b"1.2.3.4, 203.0.113.9")],
+    }
+    assert extract_client_ip(scope_spoofed, [], trusted_proxy_hops=1) == "203.0.113.9"
+
+    # 2. TRUSTED_PROXY_HOPS=0 with untrusted direct IP ignores X-Forwarded-For completely
+    assert extract_client_ip(scope_spoofed, ["127.0.0.1"], trusted_proxy_hops=0) == "169.254.1.1"
+
+    # 3. Malformed hop in traversed X-Forwarded-For falls back safely to direct_ip
+    scope_malformed_right = {
+        "type": "http",
+        "client": dynamic_direct,
+        "headers": [(b"x-forwarded-for", b"203.0.113.9, not-an-ip")],
+    }
+    assert extract_client_ip(scope_malformed_right, [], trusted_proxy_hops=1) == "169.254.1.1"
+
+    scope_malformed_second = {
+        "type": "http",
+        "client": dynamic_direct,
+        "headers": [(b"x-forwarded-for", b"1.2.3.4, bad-hop, 10.0.0.1")],
+    }
+    assert extract_client_ip(scope_malformed_second, [], trusted_proxy_hops=2) == "169.254.1.1"
+
+    # 4. Multi-hop (TRUSTED_PROXY_HOPS=2) picks hops[-2]
+    scope_multihop = {
+        "type": "http",
+        "client": dynamic_direct,
+        "headers": [(b"x-forwarded-for", b"1.2.3.4, 203.0.113.9, 10.0.0.1")],
+    }
+    assert extract_client_ip(scope_multihop, [], trusted_proxy_hops=2) == "203.0.113.9"
+
+    # 5. Fewer than trusted_proxy_hops hops falls back safely to direct_ip
+    scope_too_few = {
+        "type": "http",
+        "client": dynamic_direct,
+        "headers": [(b"x-forwarded-for", b"203.0.113.9")],
+    }
+    assert extract_client_ip(scope_too_few, [], trusted_proxy_hops=2) == "169.254.1.1"
+
+
 def test_in_memory_rate_limiter_deterministic_sliding_window():
     current_time = 1000.0
     limiter = InMemoryRateLimiter(time_func=lambda: current_time)

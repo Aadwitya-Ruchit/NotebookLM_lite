@@ -98,17 +98,23 @@ def normalize_ip(ip_str: str | None) -> str | None:
         return None
 
 
-def extract_client_ip(scope: Scope, trusted_proxies: list[str]) -> str:
-    """Extract and validate the client IP, honoring X-Forwarded-For only from trusted proxies."""
+def extract_client_ip(
+    scope: Scope,
+    trusted_proxies: list[str],
+    trusted_proxy_hops: int = 0,
+) -> str:
+    """Extract and validate the client IP, honoring X-Forwarded-For from trusted proxies or fixed proxy hops."""
     client = scope.get("client")
     direct_ip = client[0] if client and len(client) > 0 else "127.0.0.1"
     normalized_direct = normalize_ip(direct_ip) or "127.0.0.1"
 
-    # Normalize trusted proxies list
-    normalized_trusted = {normalize_ip(p) for p in trusted_proxies if normalize_ip(p)}
-
-    if normalized_direct not in normalized_trusted:
-        return normalized_direct
+    if trusted_proxy_hops <= 0:
+        # Normalize trusted proxies list
+        normalized_trusted = {normalize_ip(p) for p in trusted_proxies if normalize_ip(p)}
+        if normalized_direct not in normalized_trusted:
+            return normalized_direct
+    else:
+        normalized_trusted = set()
 
     headers = Headers(scope=scope)
     xff = headers.get("x-forwarded-for")
@@ -119,6 +125,19 @@ def extract_client_ip(scope: Scope, trusted_proxies: list[str]) -> str:
     hops = [h.strip() for h in xff.split(",") if h.strip()]
     if not hops:
         return normalized_direct
+
+    if trusted_proxy_hops > 0:
+        # Managed proxy (e.g. Cloud Run GFE) where direct IP is dynamic:
+        # walk right-to-left across the last `trusted_proxy_hops` hops, validating every traversed IP.
+        if len(hops) < trusted_proxy_hops:
+            return normalized_direct
+        target_ip: str | None = None
+        for hop in reversed(hops[-trusted_proxy_hops:]):
+            valid_ip = normalize_ip(hop)
+            if not valid_ip:
+                return normalized_direct
+            target_ip = valid_ip
+        return target_ip or normalized_direct
 
     # Walk from right to left to find the first untrusted IP
     for hop in reversed(hops):
@@ -134,7 +153,12 @@ def extract_client_ip(scope: Scope, trusted_proxies: list[str]) -> str:
     return leftmost or normalized_direct
 
 
-def extract_client_key(scope: Scope, category: str, trusted_proxies: list[str]) -> str:
+def extract_client_key(
+    scope: Scope,
+    category: str,
+    trusted_proxies: list[str],
+    trusted_proxy_hops: int = 0,
+) -> str:
     """Derive rate-limit key using cryptographically verified user ID when available, else client IP."""
     headers = Headers(scope=scope)
     auth_header = headers.get("authorization")
@@ -151,7 +175,7 @@ def extract_client_key(scope: Scope, category: str, trusted_proxies: list[str]) 
             # Fall back to client IP if token signature is invalid, forged, expired, or subject is malformed
             pass
 
-    client_ip = extract_client_ip(scope, trusted_proxies)
+    client_ip = extract_client_ip(scope, trusted_proxies, trusted_proxy_hops)
     return f"{category}:ip:{client_ip}"
 
 
@@ -287,7 +311,12 @@ class RateLimitMiddleware:
             return
 
         max_requests, window_seconds = parse_rate_limit(limit_str)
-        key = extract_client_key(scope, category, settings.TRUSTED_PROXIES)
+        key = extract_client_key(
+            scope,
+            category,
+            settings.TRUSTED_PROXIES,
+            settings.TRUSTED_PROXY_HOPS,
+        )
 
         allowed, retry_after = self.limiter.check_rate_limit(
             key=key,

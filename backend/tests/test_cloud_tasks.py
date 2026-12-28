@@ -358,6 +358,8 @@ def test_worker_advisory_lock_contention_release_and_independent_sources(
         "https://backend.run.app/api/v1/internal/tasks/ingest",
     )
     monkeypatch.setattr(settings, "CLOUD_TASKS_MAX_ATTEMPTS", 5)
+    # Keep worker advisory lock on db.get_bind() so it shares the test DB with holder.
+    monkeypatch.setattr(settings, "DATABASE_URL_UNPOOLED", "")
     monkeypatch.setattr(
         id_token,
         "verify_oauth2_token",
