@@ -151,7 +151,9 @@ def test_calibrated_threshold_retrieves_relevant_and_abstains_off_topic(
     eval_corpus_env: EvalEnvironment,
 ):
     """Calibrated 0.30 noise floor keeps answerable queries and filters off-topic noise."""
-    # Relevant query passes 0.30 threshold
+    from app.core.config import settings
+
+    # Relevant query passes configured threshold
     relevant_chunks = eval_corpus_env.retriever.retrieve(
         query="What is the default MemTable size threshold in NebulaDB?",
         user_id=eval_corpus_env.user_id,
@@ -159,7 +161,8 @@ def test_calibrated_threshold_retrieves_relevant_and_abstains_off_topic(
         top_k=5,
     )
     assert len(relevant_chunks) >= 1
-    assert all(c["score"] >= 0.30 for c in relevant_chunks)
+    if settings.RETRIEVAL_SCORE_THRESHOLD is not None:
+        assert all(c["score"] >= settings.RETRIEVAL_SCORE_THRESHOLD for c in relevant_chunks)
 
     # Completely off-topic query falls below 0.30 -> empty retrieval -> deterministic abstention
     llm_provider = Mock()

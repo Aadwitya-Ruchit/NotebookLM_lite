@@ -123,9 +123,68 @@ def test_retriever_default_uses_settings_qdrant_url(monkeypatch):
 
 
 def test_retriever_forwards_configured_and_override_score_threshold():
+    from app.core.config import settings
+
     retriever, _, vector_store = make_retriever()
-    retriever.retrieve("Question", uuid4(), uuid4(), top_k=5)
-    assert vector_store.search_args["score_threshold"] == 0.30
+    retriever.retrieve("Question", uuid4(), uuid4())
+    assert vector_store.search_args["limit"] == settings.RETRIEVAL_TOP_K
+    assert vector_store.search_args["score_threshold"] == settings.RETRIEVAL_SCORE_THRESHOLD
 
     retriever.retrieve("Question", uuid4(), uuid4(), top_k=5, score_threshold=None)
+    assert vector_store.search_args["limit"] == 5
     assert vector_store.search_args["score_threshold"] is None
+
+
+def test_document_overview_hydration_is_tenant_scoped_and_excludes_specific_facts():
+    from app.rag.retriever import _is_document_overview_query
+
+    assert _is_document_overview_query("What are the main topics covered in this document?") is True
+    assert _is_document_overview_query("Identify the relationship between the document's main concepts across multiple sections of the document.") is True
+    assert _is_document_overview_query("What are the three most important concepts discussed in this document?") is True
+    assert _is_document_overview_query("Find one important factual claim in the document.") is True
+    assert _is_document_overview_query("What is the exact publication date and ISBN of this document?") is False
+    assert _is_document_overview_query("What is my exact date of birth?") is False
+    assert _is_document_overview_query("Best itinerary for a 5-day trip to Kyoto?") is False
+
+    captured = {}
+
+    class ScrollVectorStore(FakeVectorStore):
+        collection_name = "test_col"
+
+        def __init__(self, points):
+            super().__init__(results=[])
+            self.client = SimpleNamespace(scroll=self._scroll)
+            self._points = points
+
+        def _scroll(self, **kwargs):
+            captured["filter"] = kwargs["scroll_filter"]
+            return self._points, None
+
+    uid, nid = uuid4(), uuid4()
+    points = [
+        SimpleNamespace(
+            payload={
+                "text": f"Section {i} body content.",
+                "source_id": "src-1",
+                "page": i + 1,
+                "chunk_index": i,
+                "user_id": str(uid),
+                "notebook_id": str(nid),
+            }
+        )
+        for i in range(10)
+    ]
+    store = ScrollVectorStore(points)
+    ret = Retriever(FakeEmbeddingService(), store)
+    hits = ret.retrieve("What are the main topics covered in this document?", uid, nid, top_k=5)
+
+    assert len(hits) == 5
+    idxs = [h["metadata"]["chunk_index"] for h in hits]
+    assert idxs[0] == 0 and idxs[-1] == 9 and len(idxs) == len(set(idxs))
+    must_pairs = {(c.key, c.match.value) for c in captured["filter"].must}
+    assert ("user_id", str(uid)) in must_pairs
+    assert ("notebook_id", str(nid)) in must_pairs
+
+    captured.clear()
+    assert ret.retrieve("What is the exact publication date and ISBN of this document?", uid, nid, top_k=5) == []
+    assert "filter" not in captured
