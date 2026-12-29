@@ -21,6 +21,7 @@ from app.rag.citation_validator import (
     validate_inline_citations,
 )
 from app.rag.context_builder import ContextBuilder
+from app.rag.evidence_ledger import EvidenceLedger
 from app.rag.retriever import Retriever
 from app.repo.conversation_repo import ConversationRepository
 from app.repo.message_repo import MessageRepository
@@ -82,19 +83,21 @@ def _validate_answer_citations(
     answer_text: str,
     chunks: list[dict],
     route: str,
+    *,
+    ledger: EvidenceLedger | None = None,
 ) -> dict:
     """Validate inline citations; on mixed routes, exempt labeled general explanation unless it cites."""
     if route != "mixed":
-        return validate_inline_citations(answer_text, chunks)
+        return validate_inline_citations(answer_text, chunks, ledger=ledger)
 
     match = _GENERAL_SECTION_RE.search(answer_text or "")
     if match is None:
-        return validate_inline_citations(answer_text, chunks)
+        return validate_inline_citations(answer_text, chunks, ledger=ledger)
 
     doc_section = answer_text[: match.start()].strip()
     general_section = answer_text[match.start() :].strip()
     result = (
-        validate_inline_citations(doc_section, chunks)
+        validate_inline_citations(doc_section, chunks, ledger=ledger)
         if doc_section
         else {
             "is_valid": True,
@@ -635,7 +638,9 @@ class ChatService:
                     "conversation_id": conversation_id,
                 }
 
-            context = self.context_builder.build_context(chunks, notebook_id=notebook_id)
+            context, ledger = self.context_builder.build_context_with_ledger(
+                chunks, notebook_id=notebook_id
+            )
 
             if not context.strip():
                 if route == "mixed":
@@ -755,7 +760,9 @@ class ChatService:
             )
 
             t_cit_start = time.perf_counter()
-            inline_cit_result = _validate_answer_citations(answer_text, chunks, route)
+            inline_cit_result = _validate_answer_citations(
+                answer_text, chunks, route, ledger=ledger
+            )
             citation_validation_failed = False
             if not inline_cit_result["is_valid"]:
                 categories = (
@@ -780,7 +787,9 @@ class ChatService:
                     max_tokens=settings.LLM_MAX_TOKENS,
                     history=None,
                 )
-                repaired_result = _validate_answer_citations(repaired, chunks, route)
+                repaired_result = _validate_answer_citations(
+                    repaired, chunks, route, ledger=ledger
+                )
                 if repaired_result["is_valid"] and (
                     repaired_result["is_abstention"]
                     or repaired_result["valid_citation_count"] > 0
@@ -807,23 +816,36 @@ class ChatService:
                 is_valid=inline_cit_result["is_valid"],
                 citation_count=inline_cit_result["citation_count"],
                 failure_categories=inline_cit_result["failure_categories"],
+                evidence_chunk_count=len(ledger.chunks),
+                evidence_dropped_count=len(ledger.dropped_refs),
+                evidence_truncated_count=len(ledger.truncated_refs),
             )
 
-            # Return source metadata without exposing retrieved text.
+            # Return source metadata only for evidence actually included in ledger.chunks.
+            score_by_ref = {
+                f"C{i}": c.get("score")
+                for i, c in enumerate(
+                    (
+                        ch
+                        for ch in chunks
+                        if isinstance(ch.get("text"), str) and ch.get("text").strip()
+                    ),
+                    start=1,
+                )
+            }
             sources = []
             seen_sources = set()
 
-            for chunk in chunks:
-                metadata = chunk.get("metadata") or {}
-                content_type = metadata.get("content_type", "source")
+            for evidence_chunk in ledger.chunks:
+                score = score_by_ref.get(evidence_chunk.ref)
 
-                if content_type == "note":
-                    note_id = metadata.get("note_id")
+                if evidence_chunk.content_type == "note":
+                    note_id = evidence_chunk.note_id
 
                     if note_id is None:
                         continue
 
-                    source_key = ("note", str(note_id))
+                    source_key = ("note", note_id)
 
                     if source_key in seen_sources:
                         continue
@@ -833,22 +855,22 @@ class ChatService:
                     sources.append(
                         {
                             "type": "note",
-                            "note_id": str(note_id),
-                            "title": metadata.get("title"),
-                            "score": chunk.get("score"),
+                            "note_id": note_id,
+                            "title": evidence_chunk.title,
+                            "score": score,
                         }
                     )
 
                 else:
-                    source_id = metadata.get("source_id")
+                    source_id = evidence_chunk.source_id
 
                     if source_id is None:
                         continue
 
-                    filename = metadata.get("filename")
-                    page = metadata.get("page")
+                    filename = evidence_chunk.filename
+                    page = evidence_chunk.page
 
-                    source_key = ("source", str(source_id), str(page))
+                    source_key = ("source", source_id, str(page))
 
                     if source_key in seen_sources:
                         continue
@@ -858,10 +880,10 @@ class ChatService:
                     sources.append(
                         {
                             "type": "source",
-                            "source_id": str(source_id),
+                            "source_id": source_id,
                             "filename": filename,
                             "page": page,
-                            "score": chunk.get("score"),
+                            "score": score,
                         }
                     )
 

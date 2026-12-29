@@ -2,6 +2,7 @@
 from unittest.mock import Mock
 
 from app.api.routes import chat as chat_route
+from app.rag.context_builder import ContextBuilder
 from app.services.chat_service import ChatService
 
 
@@ -177,7 +178,7 @@ def test_chat_returns_fallback_without_calling_llm(
     assert "couldn't find relevant information" in data["answer"]
 
     retriever.retrieve.assert_called_once()
-    context_builder.build_context.assert_not_called()
+    context_builder.build_context_with_ledger.assert_not_called()
     llm_provider.generate.assert_not_called()
 
 
@@ -198,8 +199,8 @@ def test_chat_conversational_and_notebook_history_flow(client, monkeypatch):
         }
     ]
     context_builder = Mock()
-    context_builder.build_context.return_value = (
-        "[Source: nebuladb.pdf | Page: 1]\nNebulaDB uses a 128 MB MemTable threshold."
+    context_builder.build_context_with_ledger.return_value = (
+        ContextBuilder().build_context_with_ledger(retriever.retrieve.return_value)
     )
     llm_provider = Mock()
     llm_provider.generate.side_effect = [

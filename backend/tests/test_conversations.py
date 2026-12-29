@@ -9,6 +9,7 @@ from app.api.routes import chat as chat_route
 from app.core.exceptions import LLMTimeoutError
 from app.models.conversation import Conversation
 from app.models.message import Message
+from app.rag.context_builder import ContextBuilder
 from app.repo.conversation_repo import ConversationRepository
 from app.repo.message_repo import MessageRepository, validate_role
 from app.services.chat_service import ChatService
@@ -65,7 +66,9 @@ def test_chat_creates_conversation_and_persists_messages_and_citations(
     ]
 
     context_builder = Mock()
-    context_builder.build_context.return_value = "[Source: python_guide.pdf | Page: 1]\nPython is a modern language."
+    context_builder.build_context_with_ledger.return_value = (
+        ContextBuilder().build_context_with_ledger(retriever.retrieve.return_value)
+    )
 
     llm_provider = Mock()
     llm_provider.generate.return_value = (
@@ -136,7 +139,9 @@ def test_chat_with_existing_conversation_persists_follow_up(
     ]
 
     context_builder = Mock()
-    context_builder.build_context.return_value = "[Source: doc.pdf | Page: 1]\nChunk text."
+    context_builder.build_context_with_ledger.return_value = (
+        ContextBuilder().build_context_with_ledger(retriever.retrieve.return_value)
+    )
 
     llm_provider = Mock()
     llm_provider.generate.return_value = "First response. [Source: doc.pdf | Page: 1]"
@@ -228,7 +233,9 @@ def test_chat_bounds_history_to_six_messages(client, db, monkeypatch):
         {"text": "Turn 5 response text.", "score": 0.8, "metadata": {"source_id": "s1", "filename": "f.pdf", "page": 1}}
     ]
     context_builder = Mock()
-    context_builder.build_context.return_value = "[Source: f.pdf | Page: 1]\nTurn 5 response text."
+    context_builder.build_context_with_ledger.return_value = (
+        ContextBuilder().build_context_with_ledger(retriever.retrieve.return_value)
+    )
     llm_provider = Mock()
     llm_provider.generate.return_value = "Turn 5 response. [Source: f.pdf | Page: 1]"
 
@@ -514,7 +521,13 @@ def test_llm_failure_does_not_persist_misleading_message(client, db, monkeypatch
 
     chat_service = ChatService(
         retriever=retriever,
-        context_builder=Mock(build_context=Mock(return_value="Valid context")),
+        context_builder=Mock(
+            build_context_with_ledger=Mock(
+                return_value=ContextBuilder().build_context_with_ledger(
+                    retriever.retrieve.return_value
+                )
+            )
+        ),
         llm_provider=llm_provider,
     )
     monkeypatch.setattr(chat_route, "ChatService", lambda: chat_service)
@@ -630,9 +643,8 @@ def test_failed_citation_validation_persists_safe_fallback_and_empty_citations(
         },
     ]
     context_builder = Mock()
-    context_builder.build_context.return_value = (
-        "[Source: nebula.pdf | Page: 1]\nNovaTree uses a two-tier LSM-tree layout.\n\n"
-        "[Source: rust.pdf | Page: 2]\nRust focuses on memory safety."
+    context_builder.build_context_with_ledger.return_value = (
+        ContextBuilder().build_context_with_ledger(retriever.retrieve.return_value)
     )
     bad_answer = (
         "NovaTree uses a two-tier LSM-tree layout. [Source: nebula.pdf | Page: 1] "

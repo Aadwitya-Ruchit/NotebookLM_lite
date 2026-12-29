@@ -4,6 +4,8 @@ from uuid import uuid4
 import pytest
 
 from app.core.config import settings
+from app.rag.context_builder import ContextBuilder
+from app.rag.evidence_ledger import EvidenceLedger
 from app.services.chat_service import ChatService
 
 
@@ -28,9 +30,10 @@ def setup_chat_service():
         }
     ]
 
-    context_builder.build_context.return_value = (
-        "[Source: python.pdf | Page: 2]\n"
-        "Python is a programming language."
+    context_builder.build_context_with_ledger.side_effect = (
+        lambda chunks, notebook_id=None: ContextBuilder().build_context_with_ledger(
+            chunks, notebook_id=notebook_id
+        )
     )
 
     llm_provider.generate.return_value = (
@@ -94,7 +97,7 @@ def test_answer_returns_fallback_when_no_chunks_exist(setup_chat_service):
     assert result["sources"] == []
     assert "couldn't find relevant information" in result["answer"]
 
-    context_builder.build_context.assert_not_called()
+    context_builder.build_context_with_ledger.assert_not_called()
     llm.generate.assert_not_called()
 
 
@@ -103,7 +106,8 @@ def test_answer_returns_fallback_for_empty_context(setup_chat_service):
         setup_chat_service
     )
 
-    context_builder.build_context.return_value = "   "
+    context_builder.build_context_with_ledger.side_effect = None
+    context_builder.build_context_with_ledger.return_value = ("   ", EvidenceLedger())
 
     result = service.answer(
         question="What is Python?",
@@ -316,7 +320,7 @@ def test_who_are_you_answers_without_retrieval(setup_chat_service):
     assert result["answer"] == "I am your notebook research assistant."
     assert result["sources"] == []
     retriever.retrieve.assert_not_called()
-    context_builder.build_context.assert_not_called()
+    context_builder.build_context_with_ledger.assert_not_called()
     llm.generate.assert_called_once()
     kwargs = llm.generate.call_args.kwargs
     assert "notebook research application" in kwargs["system_prompt"]
@@ -336,7 +340,7 @@ def test_greeting_answers_without_retrieval(setup_chat_service):
     assert "doing well" in result["answer"]
     assert result["sources"] == []
     retriever.retrieve.assert_not_called()
-    context_builder.build_context.assert_not_called()
+    context_builder.build_context_with_ledger.assert_not_called()
     llm.generate.assert_called_once()
 
 
@@ -353,7 +357,7 @@ def test_unanswerable_notebook_question_keeps_fallback_behavior(setup_chat_servi
     assert result["sources"] == []
     assert "couldn't find relevant information" in result["answer"]
     retriever.retrieve.assert_called_once()
-    context_builder.build_context.assert_not_called()
+    context_builder.build_context_with_ledger.assert_not_called()
     llm.generate.assert_not_called()
 
 
@@ -375,7 +379,7 @@ def test_mixed_question_retrieves_context_and_distinguishes_explanation(setup_ch
     assert len(result["sources"]) == 1
     assert result["sources"][0]["filename"] == "python.pdf"
     retriever.retrieve.assert_called_once()
-    context_builder.build_context.assert_called_once()
+    context_builder.build_context_with_ledger.assert_called_once()
     kwargs = llm.generate.call_args.kwargs
     assert "Document-supported facts" in kwargs["system_prompt"]
     assert "General explanation" in kwargs["system_prompt"]
@@ -399,7 +403,7 @@ def test_mixed_question_with_empty_retrieval_explains_without_citations(setup_ch
 
     assert result["sources"] == []
     retriever.retrieve.assert_called_once()
-    context_builder.build_context.assert_not_called()
+    context_builder.build_context_with_ledger.assert_not_called()
     kwargs = llm.generate.call_args.kwargs
     assert "Never fabricate citations for general explanation" in kwargs["system_prompt"]
     assert "without citations" in kwargs["user_prompt"]
@@ -531,7 +535,6 @@ def test_exact_model_vs_library_grounding_instruction(
             "metadata": {"source_id": "src-1", "filename": "doc.pdf", "page": 1},
         }
     ]
-    context_builder.build_context.return_value = f"[Source: doc.pdf | Page: 1]\n{context_text}"
     llm.generate.return_value = mock_answer
 
     result = service.answer(question=question, user_id=user_id, notebook_id=notebook_id)
@@ -594,7 +597,6 @@ def test_rule_9_scope_preserves_tech_enumeration_without_hardcoding(
             "metadata": {"source_id": "src-1", "filename": "doc.pdf", "page": 1},
         }
     ]
-    context_builder.build_context.return_value = f"[Source: doc.pdf | Page: 1]\n{context_text}"
     llm.generate.return_value = mock_answer
 
     result = service.answer(question=question, user_id=user_id, notebook_id=notebook_id)
@@ -676,9 +678,6 @@ def test_q13_rule9_preserves_security_and_auth_scope_across_prompts(
             "metadata": {"source_id": "src-q13", "filename": "resume_eval.pdf", "page": 1},
         }
     ]
-    context_builder.build_context.return_value = (
-        f"[Source: resume_eval.pdf | Page: 1]\n{context_text}"
-    )
     llm.generate.return_value = (
         "Project A: JWT authentication, bcrypt. "
         "Project B: Google OAuth, GitHub OAuth, NextAuth. "
@@ -744,10 +743,6 @@ def test_citation_repair_rejects_mismatched_source(setup_chat_service):
             },
         }
     ]
-    context_builder.build_context.return_value = (
-        "[Note: Cluster Deployment | Note ID: note-1]\n"
-        "Production clusters require a minimum of 5 nodes."
-    )
     draft = "Production clusters require 5 nodes."
     llm.generate.side_effect = [
         draft,
@@ -790,10 +785,6 @@ def test_mixed_valid_and_unsupported_claim_triggers_repair_or_safe_fallback(
             "metadata": {"source_id": "s2", "filename": "rust.pdf", "page": 2},
         },
     ]
-    context_builder.build_context.return_value = (
-        "[Source: nebula.pdf | Page: 1]\nNovaTree uses a two-tier LSM-tree layout.\n\n"
-        "[Source: rust.pdf | Page: 2]\nRust focuses on memory safety."
-    )
     bad_initial = (
         "NovaTree uses a two-tier LSM-tree layout. [Source: nebula.pdf | Page: 1] "
         "Quantum routers hit 9000 petabits in Berlin. [Source: rust.pdf | Page: 2]"
@@ -859,10 +850,6 @@ def test_initial_citation_failures_trigger_bounded_repair_and_fallback(
                 },
             }
         ]
-        context_builder.build_context.return_value = (
-            "[Note: Cluster Deployment | Note ID: note-1]\n"
-            "Production clusters require a minimum of 5 nodes."
-        )
 
     llm.generate.side_effect = [bad_answer, bad_answer]
     result = service.answer(
@@ -974,10 +961,6 @@ def test_answer_strict_source_selection_and_persistence_contract(
             "metadata": {"source_id": "src-2", "filename": "rust.pdf", "page": 4},
         },
     ]
-    context_builder.build_context.return_value = (
-        "[Source: python.pdf | Page: 1]\nPython is a programming language.\n\n"
-        "[Source: rust.pdf | Page: 4]\nRust focuses on memory safety."
-    )
 
     # 1. Only cited source is returned and persisted when inline markers match.
     llm.generate.return_value = (
@@ -1117,3 +1100,111 @@ def test_prompts_restore_iter3_rule7_and_omit_unconditional_list_reminder(
         assert rule_7.startswith("Be clear and concise. When asked to list items")
         assert "end-to-end" in rule_7
         assert "supporting libraries or security mechanisms" in rule_7
+
+
+def test_chat_service_passes_request_scoped_ledger_to_citation_validation(caplog):
+    import json
+    import logging
+
+    retriever = Mock()
+    retriever.retrieve.return_value = [
+        {
+            "text": "Included alpha fact with 42 widgets.",
+            "score": 0.95,
+            "metadata": {"source_id": "s1", "filename": "alpha.pdf", "page": 1, "chunk_index": 0},
+        },
+        {
+            "text": "Dropped beta fact with 9999 gizmos. " * 20,
+            "score": 0.80,
+            "metadata": {"source_id": "s2", "filename": "beta.pdf", "page": 2, "chunk_index": 0},
+        },
+    ]
+    llm = Mock()
+    # First answer cites dropped chunk s2 (must fail because ledger excludes dropped refs);
+    # repair answer cites included chunk s1 (must pass).
+    llm.generate.side_effect = [
+        "Dropped beta fact with 9999 gizmos. [Source: beta.pdf | Page: 2]",
+        "Included alpha fact with 42 widgets. [Source: alpha.pdf | Page: 1]",
+    ]
+
+    service = ChatService(
+        retriever=retriever,
+        context_builder=ContextBuilder(max_tokens=20),
+        llm_provider=llm,
+    )
+    with caplog.at_level(logging.INFO):
+        result = service.answer(
+            question="What facts are supported?",
+            user_id=uuid4(),
+            notebook_id=uuid4(),
+        )
+
+    assert llm.generate.call_count == 2
+    assert "42 widgets" in result["answer"]
+    assert [s["source_id"] for s in result["sources"]] == ["s1"]
+
+    cit_events = [
+        json.loads(r.message)
+        for r in caplog.records
+        if r.name == "app.services.chat_service" and '"citation_validation"' in r.message
+    ]
+    assert len(cit_events) == 1
+    assert cit_events[0]["evidence_chunk_count"] == 1
+    assert cit_events[0]["evidence_truncated_count"] == 0
+    assert cit_events[0]["evidence_dropped_count"] == 1
+    raw_log = json.dumps(cit_events[0])
+    assert "alpha.pdf" not in raw_log
+    assert "beta.pdf" not in raw_log
+    assert "9999 gizmos" not in raw_log
+
+
+def test_response_sources_derived_strictly_from_ledger_chunks():
+    retriever = Mock()
+    retriever.retrieve.return_value = [
+        {"text": "   ", "score": 0.99, "metadata": {"source_id": "skip", "filename": "skip.pdf", "page": 1}},
+        {
+            "text": "Alpha uses 11 workers.",
+            "score": 0.91,
+            "metadata": {"source_id": "src-a", "filename": "shared.pdf", "page": 1, "chunk_index": 0},
+        },
+        {
+            "text": "Beta uses 99 workers. " * 20,
+            "score": 0.82,
+            "metadata": {"source_id": "src-b", "filename": "shared.pdf", "page": 1, "chunk_index": 0},
+        },
+        {
+            "text": "Gamma dropped note. " * 20,
+            "score": 0.77,
+            "metadata": {"content_type": "note", "note_id": "note-dropped", "title": "Dropped"},
+        },
+    ]
+    llm = Mock()
+    # Both included (src-a) and dropped (src-b) share filename="shared.pdf", page=1.
+    # Because response sources come only from ledger.chunks, validation and response stay consistent.
+    llm.generate.return_value = "Alpha uses 11 workers. [Source: shared.pdf | Page: 1]"
+
+    service = ChatService(
+        retriever=retriever,
+        context_builder=ContextBuilder(max_tokens=20),
+        llm_provider=llm,
+    )
+    result = service.answer(
+        question="How many workers does Alpha use?",
+        user_id=uuid4(),
+        notebook_id=uuid4(),
+    )
+
+    assert llm.generate.call_count == 1
+    assert result["sources"] == [
+        {
+            "type": "source",
+            "source_id": "src-a",
+            "filename": "shared.pdf",
+            "page": 1,
+            "score": 0.91,
+        }
+    ]
+    returned_ids = {s.get("source_id") or s.get("note_id") for s in result["sources"]}
+    assert "src-b" not in returned_ids
+    assert "note-dropped" not in returned_ids
+    assert "skip" not in returned_ids

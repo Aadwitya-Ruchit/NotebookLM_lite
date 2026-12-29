@@ -18,6 +18,7 @@ from app.core.exceptions import global_exception_handler
 from app.core.logger import JSONFormatter, RESERVED_FIELDS, log_event
 from app.llm.openai_compatible import OpenAICompatibleProvider
 from app.rag.context_builder import ContextBuilder
+from app.rag.evidence_ledger import EvidenceLedger
 from app.rag.retriever import Retriever
 from app.services.chat_service import ChatService
 from fastapi import FastAPI, HTTPException
@@ -261,7 +262,7 @@ def test_empty_retrieval_and_empty_context_fallbacks_logged(caplog):
     retriever_has_chunks = Mock()
     retriever_has_chunks.retrieve.return_value = [{"text": "dummy", "score": 0.5, "metadata": {}}]
     context_builder_empty = Mock()
-    context_builder_empty.build_context.return_value = "    "
+    context_builder_empty.build_context_with_ledger.return_value = ("    ", EvidenceLedger())
     service2 = ChatService(
         retriever=retriever_has_chunks,
         context_builder=context_builder_empty,
@@ -312,7 +313,7 @@ def test_rag_pipeline_failures_logged_with_appropriate_status(caplog):
     retriever_ok = Mock()
     retriever_ok.retrieve.return_value = [{"text": "text", "score": 0.9, "metadata": {}}]
     context_ok = Mock()
-    context_ok.build_context.return_value = "Valid context text"
+    context_ok.build_context_with_ledger.return_value = ("Valid context text", EvidenceLedger())
     llm_failing = Mock()
     llm_failing.generate.side_effect = RuntimeError("LLM exploded")
 
@@ -351,7 +352,10 @@ def test_sensitive_content_never_included_in_logs(caplog):
         }
     ]
     context_builder_mock = Mock()
-    context_builder_mock.build_context.return_value = f"[Source: safe.pdf]\n{secret_document_text}"
+    context_builder_mock.build_context_with_ledger.return_value = (
+        f"[Source: safe.pdf]\n{secret_document_text}",
+        EvidenceLedger(),
+    )
 
     llm_mock = Mock()
     llm_mock.generate.return_value = secret_answer
@@ -530,7 +534,7 @@ def test_chat_lifecycle_failure_during_context_building(caplog):
     retriever_mock = Mock()
     retriever_mock.retrieve.return_value = [{"text": "content", "score": 0.9, "metadata": {}}]
     builder_mock = Mock()
-    builder_mock.build_context.side_effect = RuntimeError("Context builder failed")
+    builder_mock.build_context_with_ledger.side_effect = RuntimeError("Context builder failed")
 
     service = ChatService(
         retriever=retriever_mock,
@@ -559,7 +563,7 @@ def test_chat_lifecycle_failure_during_persistence(caplog):
         {"text": "content", "score": 0.9, "metadata": {"source_id": "src-1", "page": 1}}
     ]
     builder_mock = Mock()
-    builder_mock.build_context.return_value = "Valid context text"
+    builder_mock.build_context_with_ledger.return_value = ("Valid context text", EvidenceLedger())
     llm_mock = Mock()
     llm_mock.generate.return_value = "Valid answer"
 

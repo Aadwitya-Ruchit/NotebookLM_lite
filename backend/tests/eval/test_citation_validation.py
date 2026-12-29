@@ -608,3 +608,220 @@ def test_inline_validator_phase_1_2_regression_cases():
     )
     assert empty_title_bad["is_valid"] is False
     assert "mismatched_source" in empty_title_bad["failure_categories"]
+
+
+def test_evidence_ledger_quote_verification_rules():
+    from app.rag.context_builder import ContextBuilder
+    from app.rag.evidence_ledger import EvidenceLedger, verify_quote_in_ledger
+
+    chunks = [
+        {
+            "text": "NovaTree uses a   two-tier\nLSM-tree layout with 5 nodes.",
+            "metadata": {
+                "content_type": "source",
+                "source_id": "src-1",
+                "filename": "nebula.pdf",
+                "page": 1,
+                "chunk_index": 0,
+            },
+        },
+        {
+            "text": "Compaction threshold defaults to 128 MB per shard.",
+            "metadata": {
+                "content_type": "source",
+                "source_id": "src-1",
+                "filename": "nebula.pdf",
+                "page": 1,
+                "chunk_index": 1,
+            },
+        },
+    ]
+    _, ledger = ContextBuilder().build_context_with_ledger(chunks)
+    ledger_with_dropped = EvidenceLedger(
+        chunks=(ledger.chunks[0],),
+        truncated_refs=(),
+        dropped_refs=("C2",),
+    )
+
+    # Exact quote, whitespace-normalized quote, case-insensitive quote
+    assert verify_quote_in_ledger("C1", "LSM-tree layout with 5 nodes.", ledger) is True
+    assert verify_quote_in_ledger("C1", "two-tier LSM-tree layout", ledger) is True
+    assert verify_quote_in_ledger("C1", "novatree uses a two-tier lsm-tree", ledger) is True
+    # Short quote allowed (no arbitrary min length)
+    assert verify_quote_in_ledger("C1", "5", ledger) is True
+    # Fabricated quote rejected
+    assert verify_quote_in_ledger("C1", "quantum routers hit 9000", ledger) is False
+    # Same-page wrong-chunk quote rejected (never falls back to C2)
+    assert verify_quote_in_ledger("C1", "128 MB per shard", ledger) is False
+    # Unknown and dropped references rejected
+    assert verify_quote_in_ledger("C99", "NovaTree", ledger) is False
+    assert verify_quote_in_ledger("C2", "128 MB per shard", ledger_with_dropped) is False
+
+
+def test_inline_validator_same_page_wrong_chunk_and_cross_source_isolation():
+    from app.rag.citation_validator import validate_inline_citations
+    from app.rag.context_builder import ContextBuilder
+    from app.rag.evidence_ledger import EvidenceLedger
+
+    same_page_chunks = [
+        {
+            "text": "Alpha engine uses 5 nodes for quorum.",
+            "metadata": {
+                "content_type": "source",
+                "source_id": "src-1",
+                "filename": "nebula.pdf",
+                "page": 1,
+                "chunk_index": 0,
+            },
+        },
+        {
+            "text": "Beta engine enforces 128 MB compaction limit.",
+            "metadata": {
+                "content_type": "source",
+                "source_id": "src-1",
+                "filename": "nebula.pdf",
+                "page": 1,
+                "chunk_index": 1,
+            },
+        },
+    ]
+    _, ledger = ContextBuilder().build_context_with_ledger(same_page_chunks)
+
+    # Explicit [Chunk: C1] matches only C1, not sibling C2 on the same page.
+    ok_c1 = validate_inline_citations(
+        "Alpha engine uses 5 nodes for quorum. [Chunk: C1]",
+        same_page_chunks,
+        ledger=ledger,
+    )
+    assert ok_c1["is_valid"] is True
+
+    wrong_chunk = validate_inline_citations(
+        "Beta engine enforces 128 MB compaction limit. [Chunk: C1]",
+        same_page_chunks,
+        ledger=ledger,
+    )
+    assert wrong_chunk["is_valid"] is False
+    assert "unsupported_claim" in wrong_chunk["failure_categories"]
+
+    # Unknown and dropped chunk refs fail validation.
+    unknown_ref = validate_inline_citations(
+        "Alpha engine uses 5 nodes. [Chunk: C99]",
+        same_page_chunks,
+        ledger=ledger,
+    )
+    assert unknown_ref["is_valid"] is False
+    assert "invalid_source_reference" in unknown_ref["failure_categories"]
+
+    dropped_ledger = EvidenceLedger(
+        chunks=(ledger.chunks[0],),
+        truncated_refs=(),
+        dropped_refs=("C2",),
+    )
+    dropped_ref = validate_inline_citations(
+        "Beta engine enforces 128 MB compaction limit. [Chunk: C2]",
+        same_page_chunks,
+        ledger=dropped_ledger,
+    )
+    assert dropped_ref["is_valid"] is False
+    assert "invalid_source_reference" in dropped_ref["failure_categories"]
+
+    # Cross-source isolation: same filename & page from two different source_ids must not merge.
+    cross_source_chunks = [
+        {
+            "text": "Doc A uses 11 workers.",
+            "metadata": {"source_id": "src-a", "filename": "shared.pdf", "page": 1},
+        },
+        {
+            "text": "Doc B uses 99 workers.",
+            "metadata": {"source_id": "src-b", "filename": "shared.pdf", "page": 1},
+        },
+    ]
+    _, cross_ledger = ContextBuilder().build_context_with_ledger(cross_source_chunks)
+    ambiguous = validate_inline_citations(
+        "Doc A uses 11 workers. [Source: shared.pdf | Page: 1]",
+        cross_source_chunks,
+        ledger=cross_ledger,
+    )
+    assert ambiguous["is_valid"] is False
+    assert "mismatched_source" in ambiguous["failure_categories"]
+
+    # Unambiguous Source ID marker still works with ledger.
+    unambiguous = validate_inline_citations(
+        "Doc A uses 11 workers. [Source ID: src-a | Page: 1]",
+        cross_source_chunks,
+        ledger=cross_ledger,
+    )
+    assert unambiguous["is_valid"] is True
+
+    # Without ledger, legacy chunk lookup behavior remains intact.
+    legacy = validate_inline_citations(
+        "Beta engine enforces 128 MB compaction limit. [Source: nebula.pdf | Page: 1]",
+        same_page_chunks,
+    )
+    assert legacy["is_valid"] is True
+
+    # Explicit chunk ref without ledger fails closed.
+    no_ledger_chunk = validate_inline_citations(
+        "Alpha engine uses 5 nodes. [Chunk: C1]",
+        same_page_chunks,
+    )
+    assert no_ledger_chunk["is_valid"] is False
+    assert "invalid_source_reference" in no_ledger_chunk["failure_categories"]
+
+
+def test_ledger_cross_source_isolation_missing_source_id_matrix():
+    from app.rag.citation_validator import validate_inline_citations
+    from app.rag.context_builder import ContextBuilder
+
+    builder = ContextBuilder()
+    cases = [
+        # 1. Valid source_id + missing source_id on same filename/page -> fail closed
+        (
+            [
+                {"text": "Doc A uses 11 workers.", "metadata": {"source_id": "src-a", "filename": "shared.pdf", "page": 1}},
+                {"text": "Doc B uses 99 workers.", "metadata": {"filename": "shared.pdf", "page": 1}},
+            ],
+            False,
+            "mismatched_source",
+        ),
+        # 2. Two missing source_ids on same filename/page -> fail closed
+        (
+            [
+                {"text": "Doc A uses 11 workers.", "metadata": {"filename": "shared.pdf", "page": 1}},
+                {"text": "Doc B uses 99 workers.", "metadata": {"filename": "shared.pdf", "page": 1}},
+            ],
+            False,
+            "mismatched_source",
+        ),
+        # 3. Two distinct valid source_ids on same filename/page -> fail closed
+        (
+            [
+                {"text": "Doc A uses 11 workers.", "metadata": {"source_id": "src-a", "filename": "shared.pdf", "page": 1}},
+                {"text": "Doc B uses 99 workers.", "metadata": {"source_id": "src-b", "filename": "shared.pdf", "page": 1}},
+            ],
+            False,
+            "mismatched_source",
+        ),
+        # 4. Two chunks from the same valid source_id on same filename/page -> allowed
+        (
+            [
+                {"text": "Doc A uses 11 workers.", "metadata": {"source_id": "src-a", "filename": "shared.pdf", "page": 1, "chunk_index": 0}},
+                {"text": "Doc A also runs 22 queues.", "metadata": {"source_id": "src-a", "filename": "shared.pdf", "page": 1, "chunk_index": 1}},
+            ],
+            True,
+            None,
+        ),
+    ]
+
+    for chunks, expected_valid, expected_cat in cases:
+        _, ledger = builder.build_context_with_ledger(chunks)
+        res = validate_inline_citations(
+            "Doc A uses 11 workers. [Source: shared.pdf | Page: 1]",
+            chunks,
+            ledger=ledger,
+        )
+        assert res["is_valid"] is expected_valid
+        if expected_cat is None:
+            assert res["failure_categories"] == []
+        else:
+            assert expected_cat in res["failure_categories"]

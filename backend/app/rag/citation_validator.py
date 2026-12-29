@@ -5,15 +5,18 @@ from __future__ import annotations
 import re
 from typing import Any
 
-# Matches strict citation markers instructed in ChatService SYSTEM_PROMPT.
+from app.rag.evidence_ledger import EvidenceLedger
+
+# Matches strict citation markers instructed in ChatService SYSTEM_PROMPT (plus explicit [Chunk: Cn]).
 _STRICT_MARKER_RE = re.compile(
     r"\[(?:Source:\s*(?P<filename>[^|\]]+?)\s*\|\s*Page:\s*(?P<src_page>[^|\]]+?)"
     r"|Source ID:\s*(?P<source_id>[^|\]]+?)\s*\|\s*Page:\s*(?P<id_page>[^|\]]+?)"
-    r"|Note:\s*(?P<title>[^|\]]+?)\s*\|\s*Note ID:\s*(?P<note_id>[^|\]]+?))\]"
+    r"|Note:\s*(?P<title>[^|\]]+?)\s*\|\s*Note ID:\s*(?P<note_id>[^|\]]+?)"
+    r"|Chunk:\s*(?P<chunk_ref>[^|\]]+?))\]"
 )
 
-# Catches any bracketed reference starting with Source/Source ID/Note (including malformed ones).
-_ANY_REF_RE = re.compile(r"\[(?:Source(?:\s+ID)?|Note)\s*:[^\]]*\]", re.IGNORECASE)
+# Catches any bracketed reference starting with Source/Source ID/Note/Chunk (including malformed ones).
+_ANY_REF_RE = re.compile(r"\[(?:Source(?:\s+ID)?|Note|Chunk)\s*:[^\]]*\]", re.IGNORECASE)
 
 _ABSTENTION_PHRASES = (
     "couldn't find",
@@ -206,7 +209,59 @@ def _build_chunk_lookup(retrieved_chunks: list[dict[str, Any]]) -> dict[str, Any
                     by_filename_page.setdefault((fname, page_str), []).append(text.strip())
 
     return {
+        "has_ledger": False,
+        "by_ref": {},
+        "dropped_refs": set(),
         "by_filename_page": by_filename_page,
+        "filename_page_source_ids": {},
+        "by_source_id_page": by_source_id_page,
+        "by_note_id": by_note_id,
+        "known_filenames": known_filenames,
+        "known_source_ids": known_source_ids,
+    }
+
+
+def _build_ledger_lookup(ledger: EvidenceLedger) -> dict[str, Any]:
+    """Index only chunks present in the request-scoped EvidenceLedger."""
+    by_ref: dict[str, list[str]] = {}
+    by_filename_page: dict[tuple[str, str], list[str]] = {}
+    filename_page_source_ids: dict[tuple[str, str], set[str]] = {}
+    by_source_id_page: dict[tuple[str, str], list[str]] = {}
+    by_note_id: dict[str, dict[str, Any]] = {}
+    known_filenames: set[str] = set()
+    known_source_ids: set[str] = set()
+
+    for chunk in ledger.chunks:
+        text = chunk.text.strip()
+        if not text:
+            continue
+        by_ref[chunk.ref] = [text]
+
+        if chunk.content_type == "note":
+            if chunk.note_id:
+                entry = by_note_id.setdefault(chunk.note_id, {"title": chunk.title, "texts": []})
+                entry["texts"].append(text)
+            continue
+
+        page_str = str(chunk.page).strip() if chunk.page is not None else ""
+        if chunk.source_id:
+            known_source_ids.add(chunk.source_id)
+            if page_str:
+                by_source_id_page.setdefault((chunk.source_id, page_str), []).append(text)
+        if chunk.filename:
+            known_filenames.add(chunk.filename)
+            if page_str:
+                key = (chunk.filename, page_str)
+                by_filename_page.setdefault(key, []).append(text)
+                source_identity = chunk.source_id or f"__missing__:{chunk.ref}"
+                filename_page_source_ids.setdefault(key, set()).add(source_identity)
+
+    return {
+        "has_ledger": True,
+        "by_ref": by_ref,
+        "dropped_refs": set(ledger.dropped_refs),
+        "by_filename_page": by_filename_page,
+        "filename_page_source_ids": filename_page_source_ids,
         "by_source_id_page": by_source_id_page,
         "by_note_id": by_note_id,
         "known_filenames": known_filenames,
@@ -219,10 +274,28 @@ def _resolve_marker(
     lookup: dict[str, Any],
 ) -> tuple[list[str] | None, str | None, str | None]:
     """Resolve a strict citation marker to (texts, failure_category, error_message)."""
+    if match.group("chunk_ref") is not None:
+        ref = match.group("chunk_ref").strip()
+        if not lookup.get("has_ledger"):
+            return None, "invalid_source_reference", f"Chunk reference '{ref}' requires an evidence ledger."
+        if ref in lookup["dropped_refs"]:
+            return None, "invalid_source_reference", f"Cited chunk reference '{ref}' was dropped from context."
+        texts = lookup["by_ref"].get(ref)
+        if texts is not None:
+            return texts, None, None
+        return None, "invalid_source_reference", f"Cited chunk reference '{ref}' was not found in context ledger."
+
     if match.group("filename") is not None:
         fname = match.group("filename").strip()
         page = match.group("src_page").strip()
-        texts = lookup["by_filename_page"].get((fname, page))
+        key = (fname, page)
+        if lookup.get("has_ledger") and len(lookup["filename_page_source_ids"].get(key, set())) > 1:
+            return (
+                None,
+                "mismatched_source",
+                f"Ambiguous source reference '{fname}' (page {page}) matches multiple sources.",
+            )
+        texts = lookup["by_filename_page"].get(key)
         if texts is not None:
             return texts, None, None
         if fname in lookup["known_filenames"]:
@@ -284,11 +357,20 @@ def _grounding_failure(
 def validate_inline_citations(
     answer_text: str,
     retrieved_chunks: list[dict[str, Any]],
+    *,
+    ledger: EvidenceLedger | None = None,
 ) -> dict[str, Any]:
-    """Validate inline citations and claim grounding against retrieved chunk text."""
-    lookup = _build_chunk_lookup(retrieved_chunks)
+    """Validate inline citations and claim grounding against ledger or retrieved chunks."""
+    lookup = (
+        _build_ledger_lookup(ledger)
+        if ledger is not None
+        else _build_chunk_lookup(retrieved_chunks)
+    )
     has_retrieved_text = bool(
-        lookup["by_filename_page"] or lookup["by_source_id_page"] or lookup["by_note_id"]
+        lookup["by_ref"]
+        or lookup["by_filename_page"]
+        or lookup["by_source_id_page"]
+        or lookup["by_note_id"]
     )
     is_abstention = _is_abstention_text(answer_text or "") and not _has_factual_claim(
         answer_text or ""
